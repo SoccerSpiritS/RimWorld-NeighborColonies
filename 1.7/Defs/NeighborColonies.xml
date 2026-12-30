@@ -4,7 +4,7 @@
   <MainButtonDef>
     <defName>NC_Neighbors</defName>
     <label>neighbors</label>
-    <description>Save a snapshot of your colony, or look around someone else's.</description>
+    <description>Look around other players' colonies, and choose who may see yours.</description>
     <tabWindowClass>NeighborColonies.MainTabWindow_Neighbors</tabWindowClass>
     <order>75</order>
   </MainButtonDef>
@@ -13,7 +13,7 @@
   <WorldObjectDef>
     <defName>NC_NeighborSettlement</defName>
     <label>neighbor colony</label>
-    <description>A colony shared by someone you know. You can look around, but not trade with or attack it.</description>
+    <description>A colony shared by another player. You can look around, but not trade with or attack it.</description>
     <worldObjectClass>NeighborColonies.NeighborSettlement</worldObjectClass>
     <saved>false</saved>
     <canHaveFaction>false</canHaveFaction>

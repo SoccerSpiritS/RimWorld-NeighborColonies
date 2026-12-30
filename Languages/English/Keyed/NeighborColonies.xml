@@ -42,7 +42,7 @@
   <NC_SharePublicDesc>Everyone who uses this mod can see your colonies.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>Only people you give the code to can see your colonies. Copy the code in the neighbors tab.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>Nothing is uploaded. Colonies you shared before are removed from the server.</NC_ShareOffDesc>
-  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related to each other, the name of their ideoligion, their role and their title. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
+  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related to each other, the name of their ideoligion, their role, their title and whether they are slaves. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
   <NC_ShareTitle>Who can see my colonies</NC_ShareTitle>
   <NC_ShareButton>Visibility: {0}</NC_ShareButton>
   <NC_Own>(My colony)</NC_Own>

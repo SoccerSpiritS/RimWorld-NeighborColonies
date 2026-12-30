@@ -11,7 +11,7 @@ Just subscribe: public colonies appear by themselves. The first time you load a 
 - Unlisted: only people you give the code to
 - Not shared: nothing is uploaded
 
-You can block people you do not want to see. Needs an internet connection; the mod talks to its own small server. Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related, the name of their ideoligion, their role and their title. Only vanilla and DLC content is copied, so the other mods you use do not matter.
+You can block people you do not want to see. Needs an internet connection; the mod talks to its own small server. Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related, the name of their ideoligion, their role, their title and whether they are slaves. Only vanilla and DLC content is copied, so the other mods you use do not matter.
 
 Made with AI: the code and documentation of this mod and its server were written with Claude, Anthropic's AI.
 Everything is open to read on GitHub, including the server and exactly what is uploaded: https://github.com/SoccerSpiritS/RimWorld-NeighborColonies
@@ -23,7 +23,7 @@ Everything is open to read on GitHub, including the server and exactly what is u
 - 일부 공개: 내가 코드를 알려 준 사람만
 - 공유 안 함: 아무것도 올리지 않음
 
-보고 싶지 않은 사람은 차단할 수 있습니다. 인터넷 연결이 필요하며 모드 전용 서버와 통신합니다. 맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 서로의 관계, 이념 이름과 역할, 작위가 공유됩니다. 바닐라와 DLC 내용만 복사하므로 함께 쓰는 다른 모드는 상관없습니다.
+보고 싶지 않은 사람은 차단할 수 있습니다. 인터넷 연결이 필요하며 모드 전용 서버와 통신합니다. 맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 서로의 관계, 이념 이름과 역할, 작위와 노예 여부가 공유됩니다. 바닐라와 DLC 내용만 복사하므로 함께 쓰는 다른 모드는 상관없습니다.
 
 AI로 만든 모드입니다. 모드와 서버의 코드, 문서는 Anthropic의 AI인 Claude(클로드)로 작성했습니다.
 서버를 포함한 전체 소스와 업로드되는 내용은 GitHub에서 볼 수 있습니다: https://github.com/SoccerSpiritS/RimWorld-NeighborColonies</description>

@@ -42,7 +42,7 @@
   <NC_SharePublicDesc>이 모드를 쓰는 모든 사람이 내 정착지를 볼 수 있습니다.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>내가 코드를 알려 준 사람만 볼 수 있습니다. 코드는 이웃 탭에서 복사합니다.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>아무것도 올리지 않습니다. 전에 공유한 정착지는 서버에서 내립니다.</NC_ShareOffDesc>
-  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 함께 사는 사람들의 관계, 이념 이름과 역할, 작위가 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 한 사람당 정착지 하나만 공유되며, 다른 정착지를 올리면 전에 올린 것은 내려갑니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
+  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 함께 사는 사람들의 관계, 이념 이름과 역할, 작위와 노예 여부가 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 한 사람당 정착지 하나만 공유되며, 다른 정착지를 올리면 전에 올린 것은 내려갑니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
   <NC_ShareTitle>내 정착지 공개 범위</NC_ShareTitle>
   <NC_ShareButton>공개 범위: {0}</NC_ShareButton>
   <NC_Own>(내 정착지)</NC_Own>

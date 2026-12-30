@@ -1,7 +1,6 @@
 # Neighbor Colonies (이웃 정착지)
 
 다른 사람의 정착지를 복사해 와서, 정착민들이 돌아다니는 모습을 구경하는 림월드 모드입니다.
-지인끼리 쓰는 용도로 만들었습니다.
 
 - 림월드 1.7, 공식 DLC 전체 기준
 - Harmony 등 다른 모드가 필요 없습니다
@@ -19,7 +18,7 @@
 
 | 내용 | 확인할 곳 |
 |---|---|
-| 업로드되는 정착지 내용 | [Snapshot.cs](Source/NeighborColonies/Snapshot.cs), [Exporter.cs](Source/NeighborColonies/Exporter.cs) |
+| 업로드되는 정착지 내용 | [Snapshot.cs](Source/NeighborColonies/Snapshot.cs), [Exporter.cs](Source/NeighborColonies/Exporter.cs), [PawnDetails.cs](Source/NeighborColonies/PawnDetails.cs) |
 | 언제 무엇을 서버와 주고받는지 | [Sharing.cs](Source/NeighborColonies/Sharing.cs), [SharingClient.cs](Source/NeighborColonies/SharingClient.cs) |
 | 서버가 하는 일 | [server/src/index.js](server/src/index.js), [서버 공유 방식](docs/server-design.md) |
 
@@ -103,7 +102,7 @@
 
 구경 중에는 저장이 막히고, 자동 저장은 나온 뒤로 미뤄집니다. 구경용 맵은 나갈 때 지워지며 세이브에 남지 않습니다.
 
-세이브에는 이웃의 월드맵 위치만 기록됩니다. 모드를 빼면 불러올 때 오류가 한 번 기록될 수 있습니다. 게임이 모르는 항목을 건너뛰므로 세이브는 열려야 하지만, 직접 시험해 보지는 않았습니다.
+세이브에는 이웃의 월드맵 위치, 언제 나타나고 사라졌는지, 이 게임을 구분하는 무작위 ID만 기록됩니다. 모드를 빼면 불러올 때 오류가 한 번 기록될 수 있습니다. 게임이 모르는 항목을 건너뛰므로 세이브는 열려야 하지만, 직접 시험해 보지는 않았습니다.
 
 ## 복사되는 것
 
@@ -122,6 +121,8 @@
 이념과 작위를 글로만 보여 주는 이유는, 게임이 이 정보를 구경하는 사람의 세계와 세이브에 등록하기 때문입니다.
 
 모드 콘텐츠는 저장할 때 걸러집니다. 모드 벽, 문, 바닥, 암석은 바닐라 것으로 바꾸고 나머지는 뺍니다. 모드로 추가된 개조 부위는 빠지고 원래 몸으로 보입니다.
+
+구경하는 사람에게 없는 DLC의 내용도 빠집니다. 이렇게 빠지거나 바뀐 것이 있으면 구경 창에 안내가 나옵니다.
 
 ## 빌드
 
