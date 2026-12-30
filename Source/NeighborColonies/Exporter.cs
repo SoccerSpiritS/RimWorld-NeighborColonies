@@ -34,6 +34,7 @@ namespace NeighborColonies
             TerrainGrid terrain = map.terrainGrid;
             var rocks = new string[cells];
             string world = NeighborWorldComponent.Instance.Id;
+            Vanilla.LastModded = null;
             var snapshot = new Snapshot
             {
                 Id = IdOf(map),
@@ -75,6 +76,7 @@ namespace NeighborColonies
             snapshot.Rock = CellLayer.Encode(cells, i => rocks[i]);
 
             snapshot.Pawns = CapturePawns(map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer));
+            snapshot.Incomplete = Vanilla.LastModded != null;
             return snapshot;
         }
 

@@ -52,7 +52,7 @@ namespace NeighborColonies
             foreach (Hediff h in all)
             {
                 // What the owner has not found out yet stays out as well. Lost parts are needed even where the game hides them.
-                if (!Vanilla.Is(h.def) || !(h.Visible || h is Hediff_MissingPart || h is Hediff_Implant) || NeedsOthers(h.def)) continue;
+                if (!(h.Visible || h is Hediff_MissingPart || h is Hediff_Implant) || NeedsOthers(h.def) || !Vanilla.Is(h.def)) continue;
                 // Without its modded replacement, a limb is shown as healthy and not as lost.
                 if (h is Hediff_MissingPart && Above(h.Part).Any(moddedParts.Contains)) continue;
                 var data = new HediffData { Def = h.def.defName, Severity = h.Severity, Age = h.ageTicks };
@@ -137,6 +137,19 @@ namespace NeighborColonies
         }
 
         // ---------------------------------------------------------------- recreating
+
+        /// <summary>Whether this game lacks something the people of the snapshot have, for example because of a missing DLC.</summary>
+        public static bool AnyMissing(IEnumerable<PawnData> pawns)
+        {
+            bool Gone<T>(string name) where T : Def => !string.IsNullOrEmpty(name) && Vanilla.Find<T>(name) == null;
+            bool GoneAny<T>(IEnumerable<string> names) where T : Def => names != null && names.Any(Gone<T>);
+            bool GoneThing(ThingData t) => t != null && (Gone<ThingDef>(t.Def) || GoneAny<WeaponTraitDef>(t.WeaponTraits));
+            return pawns.Any(p => p != null && (GoneAny<HediffDef>(p.Health?.Select(h => h?.Def))
+                || p.Humanlike && (GoneAny<TraitDef>(p.Traits?.Select(t => t?.Def)) || GoneAny<GeneDef>(p.Endogenes) || GoneAny<GeneDef>(p.Xenogenes)
+                    || GoneAny<AbilityDef>(p.Abilities) || (p.Apparel?.Any(GoneThing) ?? false) || GoneThing(p.Weapon)
+                    || Gone<HairDef>(p.Hair) || Gone<HeadTypeDef>(p.Head) || Gone<BodyTypeDef>(p.Body) || Gone<FurDef>(p.Fur) || Gone<BeardDef>(p.Beard)
+                    || Gone<BackstoryDef>(p.Childhood) || Gone<BackstoryDef>(p.Adulthood) || Gone<RoyalTitleDef>(p.Title) || Gone<MutantDef>(p.Mutant))));
+        }
 
         /// <summary>Whatever the request says, the game gives new people an ideoligion of the visitor's own world.</summary>
         public static void ForgetIdeo(Pawn pawn)

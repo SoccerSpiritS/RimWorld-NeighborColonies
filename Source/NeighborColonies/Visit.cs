@@ -92,7 +92,7 @@ namespace NeighborColonies
             if (GenStep_BuildSnapshot.Skipped > 0)
                 Log.Message("[NeighborColonies] " + GenStep_BuildSnapshot.Skipped + " things could not be recreated.");
 
-            Find.WindowStack.Add(new Window_Visit(Names.Title(snapshot), info, snapshot));
+            Find.WindowStack.Add(new Window_Visit(Names.Title(snapshot), info, snapshot, GenStep_BuildSnapshot.IsIncomplete(snapshot)));
             Find.Selector.ClearSelection();
             Current.Game.CurrentMap = map;
             Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
@@ -165,8 +165,12 @@ namespace NeighborColonies
         private readonly NeighborInfo info;
         private readonly Snapshot snapshot;
 
-        public Window_Visit(string title, NeighborInfo info, Snapshot snapshot)
+        /// <summary>Whether to say that something is missing.</summary>
+        public readonly bool Incomplete;
+
+        public Window_Visit(string title, NeighborInfo info, Snapshot snapshot, bool incomplete)
         {
+            Incomplete = incomplete;
             this.snapshot = snapshot;
             this.title = title;
             this.info = info;
@@ -181,7 +185,12 @@ namespace NeighborColonies
             draggable = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(460f + (info == null ? 0f : 100f) + (info?.Author == null ? 0f : 90f), 92f);
+        private static bool Collapsed => NeighborMod.Settings.CollapseVisit;
+
+        protected override float Margin => Collapsed ? 6f : 10f;
+
+        public override Vector2 InitialSize => Collapsed ? new Vector2(204f, 44f)
+            : new Vector2(520f + (info == null ? 0f : 96f) + (info?.Author == null ? 0f : 76f), Incomplete ? 94f : 75f);
 
         protected override void SetInitialSizeAndPosition()
         {
@@ -201,21 +210,48 @@ namespace NeighborColonies
             if (Find.TickManager.CurTimeSpeed > TimeSpeed.Normal) Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
         }
 
+        /// <summary>The window cannot be closed without ending the visit, but it can shrink to two buttons.</summary>
+        public void Collapse(bool collapse)
+        {
+            float middle = windowRect.center.x, bottom = windowRect.yMax;
+            NeighborMod.Settings.CollapseVisit = collapse;
+            NeighborMod.Settings.Write();
+            Vector2 size = InitialSize;
+            windowRect = new Rect(Mathf.Clamp(middle - size.x / 2f, 0f, UI.screenWidth - size.x), Mathf.Max(0f, bottom - size.y), size.x, size.y).Rounded();
+        }
+
         public override void DoWindowContents(Rect inRect)
         {
-            var button = new Rect(inRect.xMax - 100f, inRect.y + 8f, 100f, 40f);
-            var hide = new Rect(button.x - 90f, button.y, 80f, 40f);
-            bool canHide = info?.Author != null;
-            var favorite = new Rect((canHide ? hide : button).x - 100f, button.y, 90f, 40f);
-            var text = new Rect(inRect.x, inRect.y, (info != null ? favorite : button).x - inRect.x - 10f, inRect.height);
             Text.Font = GameFont.Small;
-            Widgets.Label(text.TopHalf(), Names.With("NC_Visiting", title).Truncate(text.width));
+            if (Collapsed)
+            {
+                if (Widgets.ButtonText(new Rect(inRect.x, inRect.y, 106f, 32f), "NC_Expand".Translate())) Collapse(false);
+                else if (Widgets.ButtonText(new Rect(inRect.x + 112f, inRect.y, 80f, 32f), "NC_Leave".Translate())) Close();
+                return;
+            }
+            float left = inRect.xMax;
+            bool Button(string key, float width)
+            {
+                left -= width;
+                bool clicked = Widgets.ButtonText(new Rect(left, inRect.y, width, 32f), key.Translate());
+                left -= 6f;
+                return clicked;
+            }
+            bool leave = Button("NC_Leave", 80f), collapse = Button("NC_Collapse", 80f);
+            bool block = info?.Author != null && Button("NC_Hide", 70f), favorite = info != null && Button("NC_Favorite", 90f);
+
+            Widgets.Label(new Rect(inRect.x, inRect.y + 4f, left - inRect.x, 24f), Names.With("NC_Visiting", title).Truncate(left - inRect.x));
             GUI.color = Color.gray;
-            Widgets.Label(text.BottomHalf(), "NC_TimeRuns".Translate());
+            Text.Font = GameFont.Tiny;
+            Widgets.Label(new Rect(inRect.x, inRect.y + 36f, inRect.width, 19f), "NC_TimeRuns".Translate().ToString().Truncate(inRect.width));
+            if (Incomplete) Widgets.Label(new Rect(inRect.x, inRect.y + 55f, inRect.width, 19f), "NC_MayDiffer".Translate().ToString().Truncate(inRect.width));
             GUI.color = Color.white;
-            if (info != null && Widgets.ButtonText(favorite, "NC_Favorite".Translate())) OpenFavorites();
-            if (canHide && Widgets.ButtonText(hide, "NC_Hide".Translate())) Sharing.ConfirmBlock(info, () => Close());
-            if (Widgets.ButtonText(button, "NC_Leave".Translate())) Close();
+            Text.Font = GameFont.Small;
+
+            if (favorite) OpenFavorites();
+            if (block) Sharing.ConfirmBlock(info, () => Close());
+            if (collapse) Collapse(true);
+            if (leave) Close();
         }
 
         public void OpenFavorites() => Favorites.OpenMenu(info, snapshot);

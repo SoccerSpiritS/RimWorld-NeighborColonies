@@ -56,6 +56,8 @@ namespace NeighborColonies
         public int MaxPublic = DefaultMaxPublic;
         /// <summary>Also applies to colonies from codes and files.</summary>
         public bool AddedComeAndGo;
+        /// <summary>Whether the window of a visit is shrunk to its buttons. Remembered for the next visit.</summary>
+        public bool CollapseVisit;
         public bool Announce;
 
         public void ResetNeighbors()
@@ -122,6 +124,7 @@ namespace NeighborColonies
             Scribe_Values.Look(ref MaxPublic, "maxPublic", DefaultMaxPublic);
             Scribe_Values.Look(ref MinDistance, "minDistance", DefaultMinDistance);
             Scribe_Values.Look(ref AddedComeAndGo, "addedComeAndGo");
+            Scribe_Values.Look(ref CollapseVisit, "collapseVisit");
             Scribe_Values.Look(ref Announce, "announce");
             // The file can be edited by hand, and a stay of 0 days would never end.
             StayDays = Mathf.Clamp(StayDays, MinStayDays, MaxDays);

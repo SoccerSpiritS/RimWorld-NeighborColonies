@@ -73,6 +73,13 @@ namespace NeighborColonies
             }
         }
 
+        /// <summary>Whether the visitor sees less than the owner. Call it right after building.</summary>
+        public static bool IsIncomplete(Snapshot s)
+        {
+            bool GoneFloor(CellLayer layer) => layer?.Palette != null && layer.Palette.Any(name => Vanilla.Find<TerrainDef>(name) == null);
+            return s.Incomplete || Skipped > 0 || GoneFloor(s.Terrain) || GoneFloor(s.UnderTerrain) || GoneFloor(s.Foundation) || PawnDetails.AnyMissing(s.Pawns);
+        }
+
         private static void Try(string what, Func<bool> build)
         {
             try

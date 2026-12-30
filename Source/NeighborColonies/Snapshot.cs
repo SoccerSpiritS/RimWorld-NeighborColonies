@@ -31,6 +31,8 @@ namespace NeighborColonies
         public int SizeX { get; set; }
         public int SizeZ { get; set; }
         public string Biome { get; set; }
+        /// <summary>The owner uses mods, and something from them was replaced or left out.</summary>
+        public bool Incomplete { get; set; }
 
         public CellLayer Terrain { get; set; }
         public CellLayer UnderTerrain { get; set; }

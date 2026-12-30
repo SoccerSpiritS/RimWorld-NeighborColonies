@@ -10,6 +10,9 @@
   <NC_Leave>Leave</NC_Leave>
   <NC_Visiting>Visiting: {0}</NC_Visiting>
   <NC_TimeRuns>Your own colony keeps running at normal speed.</NC_TimeRuns>
+  <NC_Collapse>Hide</NC_Collapse>
+  <NC_Expand>Show panel</NC_Expand>
+  <NC_MayDiffer>Something is left out because your DLC or mods differ. This may not look like the original.</NC_MayDiffer>
   <NC_Saved>Exported your colony as a file. Nothing was uploaded: {0}</NC_Saved>
   <NC_SaveFailed>Could not save the colony. See the log for details.</NC_SaveFailed>
   <NC_LoadFailed>Could not open this colony. See the log for details.</NC_LoadFailed>

@@ -8,7 +8,16 @@ namespace NeighborColonies
     /// <summary>Keeps snapshots to Core and official DLC content, replacing what would leave a hole in the map.</summary>
     public static class Vanilla
     {
-        public static bool Is(Def def) => def?.modContentPack != null && def.modContentPack.IsOfficialMod;
+        /// <summary>The last content from a mod that was asked about. Shows after saving a colony whether anything was left out.</summary>
+        public static string LastModded;
+
+        public static bool Is(Def def)
+        {
+            if (def == null) return false;
+            if (def.modContentPack != null && def.modContentPack.IsOfficialMod) return true;
+            LastModded = def.defName;
+            return false;
+        }
 
         public static string Name(Def def) => Is(def) ? def.defName : null;
 

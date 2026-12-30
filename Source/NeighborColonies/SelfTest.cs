@@ -32,8 +32,9 @@ namespace NeighborColonies
         public static bool BreakNextVisit;
         private int step, wait = 120;
         private Snapshot original;
+        private string modded;
         private string before;
-        private bool failed, socialShown, characterShown, socialTaken;
+        private bool failed, socialShown, characterShown, socialTaken, collapseShown, collapseTaken;
         private List<Pawn> visited;
         private List<IntVec3> spots;
         private int startTick;
@@ -80,6 +81,7 @@ namespace NeighborColonies
                     var clock = System.Diagnostics.Stopwatch.StartNew();
                     string path = Exporter.SaveToFile(home);
                     Say("save ms " + clock.ElapsedMilliseconds + ", bytes " + new FileInfo(path).Length);
+                    modded = Vanilla.LastModded;
                     clock.Restart();
                     original = SnapshotFiles.Read(path);
                     Say("read ms " + clock.ElapsedMilliseconds + ", things " + original.Things.Count + ", pawns " + original.Pawns.Count);
@@ -166,6 +168,9 @@ namespace NeighborColonies
                     break;
                 case 5:
                     Check(Visit.Active, "visit is active");
+                    bool noted = Find.WindowStack.Windows.OfType<Window_Visit>().Single().Incomplete;
+                    Say("note about missing content: " + noted + ", content from mods: " + original.Incomplete + ", last one: " + modded);
+                    Check(noted == original.Incomplete, "the note only appears when something is missing");
                     Compare();
                     Look(original, Visit.Map);
                     visited = Visit.Map.mapPawns.AllPawnsSpawned.ToList();
@@ -216,6 +221,35 @@ namespace NeighborColonies
                         step--;
                         break;
                     }
+                    var window = Find.WindowStack.Windows.OfType<Window_Visit>().Single();
+                    if (!collapseShown)
+                    {
+                        collapseShown = true;
+                        window.Collapse(true);
+                        Find.Selector.ClearSelection();
+                        Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
+                        wait = 40;
+                        step--;
+                        break;
+                    }
+                    if (!collapseTaken)
+                    {
+                        collapseTaken = true;
+                        Check(Visit.Active && GameDataSaveLoader.SavingIsTemporarilyDisabled && Find.TickManager.CurTimeSpeed == TimeSpeed.Normal
+                            && window.windowRect.width < 210f && window.windowRect.yMax <= UI.screenHeight - 35f, "a hidden panel keeps the visit going: " + window.windowRect);
+                        ScreenCapture.CaptureScreenshot(Out("shotE-hidden.png"));
+                        wait = 30;
+                        step--;
+                        break;
+                    }
+                    if (NeighborMod.Settings.CollapseVisit)
+                    {
+                        window.Collapse(false);
+                        wait = 30;
+                        step--;
+                        break;
+                    }
+                    Check(window.windowRect.width > 500f && window.windowRect.yMax <= UI.screenHeight - 35f, "and opens again: " + window.windowRect);
                     Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Menu);
                     break;
                 case 8:
