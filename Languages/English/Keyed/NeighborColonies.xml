@@ -42,14 +42,15 @@
   <NC_SharePublicDesc>Everyone who uses this mod can see your colonies.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>Only people you give the code to can see your colonies. Copy the code in the neighbors tab.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>Nothing is uploaded. Colonies you shared before are removed from the server.</NC_ShareOffDesc>
-  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related to each other, the name of their ideoligion, their role, their title and whether they are slaves. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
+  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related to each other, the name of their ideoligion, their role, their title and whether they are slaves. Only vanilla and DLC content is included. Everyone shares their main colony. When it moves or you share another one, the previous one is taken down. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
   <NC_ShareTitle>Who can see my colonies</NC_ShareTitle>
   <NC_ShareButton>Visibility: {0}</NC_ShareButton>
   <NC_Own>(My colony)</NC_Own>
   <NC_OwnOnline>On the server: {0} · updated {1}</NC_OwnOnline>
   <NC_OwnChanging>not changed to {0} yet</NC_OwnChanging>
   <NC_OwnWaiting>Not on the server yet. Uploaded as {0} when you save</NC_OwnWaiting>
-  <NC_OwnOther>Not shared. Everyone shares one colony</NC_OwnOther>
+  <NC_OwnOther>Not shared. Only your main colony is</NC_OwnOther>
+  <NC_OwnVisitDesc>See what others would see if you shared the colony now. Nothing is uploaded. Content from a DLC that the other person does not have is shown here, but not to them.</NC_OwnVisitDesc>
   <NC_OwnChoose>Share this one</NC_OwnChoose>
   <NC_OwnRemoving>Being removed from the server. If that fails, the next save tries again</NC_OwnRemoving>
   <NC_OwnOffline>Not on the server. Nobody else can see it</NC_OwnOffline>
@@ -83,7 +84,7 @@
   <NC_CodeHint>Colony code</NC_CodeHint>
   <NC_CodeTip>Paste the code of an unlisted colony here.</NC_CodeTip>
   <NC_CodeCopy>Copy my code</NC_CodeCopy>
-  <NC_CodeCopied>Copied the code. Whoever has it can see this colony.</NC_CodeCopied>
+  <NC_CodeCopied>Copied the code. Whoever has it can see the colony you share as unlisted. It stays the same when you move or share another colony.</NC_CodeCopied>
   <NC_CodeBad>This is not a colony code. A code has 32 letters and digits.</NC_CodeBad>
   <NC_CodeOwn>This is the code of your own colony.</NC_CodeOwn>
   <NC_CodeRemove>Remove this colony from my list</NC_CodeRemove>

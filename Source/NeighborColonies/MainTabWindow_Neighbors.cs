@@ -40,9 +40,10 @@ namespace NeighborColonies
             DrawSharing(new Rect(inRect.x, inRect.y + 44f, inRect.width, 36f));
 
             float top = inRect.y + 92f;
+            Map preview = null;
             foreach (Map home in Sharing.Homes().Take(3))
             {
-                DrawOwn(new Rect(inRect.x, top, inRect.width, RowHeight - 4f), home);
+                if (DrawOwn(new Rect(inRect.x, top, inRect.width, RowHeight - 4f), home)) preview = home;
                 top += RowHeight;
             }
             top += 6f;
@@ -52,6 +53,9 @@ namespace NeighborColonies
             GUI.color = Color.white;
             if (entries.Count == 0) Widgets.Label(list, "NC_NoFiles".Translate());
             else DrawList(list);
+            if (preview == null) return;
+            Close();
+            Visit.Preview(preview);
         }
 
         private void DrawFileButtons(Rect row)
@@ -97,23 +101,31 @@ namespace NeighborColonies
             if (settings.Share != Visibility.Unlisted || map == null || !map.IsPlayerHome || !settings.Uploaded.Contains(Exporter.IdOf(map))) return;
             if (Widgets.ButtonText(new Rect(row.x + 440f, row.y, 160f, row.height), "NC_CodeCopy".Translate()))
             {
-                GUIUtility.systemCopyBuffer = SharingClient.CodeOf(settings.OwnerKey, Exporter.IdOf(map));
+                GUIUtility.systemCopyBuffer = SharingClient.CodeOf(settings.OwnerKey);
                 Messages.Message("NC_CodeCopied".Translate(), MessageTypeDefOf.TaskCompletion, false);
             }
         }
 
-        private static void DrawOwn(Rect row, Map home)
+        /// <summary>Returns true if the player wants to see the colony the way others do.</summary>
+        private static bool DrawOwn(Rect row, Map home)
         {
             string state = Sharing.StateOf(Exporter.IdOf(home), out bool online);
             Widgets.DrawBoxSolid(row, new Color(0.35f, 0.65f, 1f, 0.16f));
-            var text = new Rect(row.x + 8f, row.y + 4f, row.width - 176f, 24f);
+            var text = new Rect(row.x + 8f, row.y + 4f, row.width - 270f, 24f);
             Widgets.Label(text, Names.Own(Names.Title(Faction.OfPlayer.Name, Exporter.ColonyName(home))).Truncate(text.width));
             GUI.color = online ? new Color(0.55f, 0.9f, 0.55f) : Color.gray;
             text.y += 23f;
             Widgets.Label(text, state.Truncate(text.width));
             GUI.color = Color.white;
-            if (!NeighborMod.Settings.IsSharing || Sharing.SharedHome() == home) return;
-            if (Widgets.ButtonText(new Rect(row.xMax - 158f, row.y + 9f, 150f, 36f), "NC_OwnChoose".Translate(), active: !Sharing.Busy)) Sharing.Choose(home);
+            var visit = new Rect(row.xMax - 96f, row.y + 9f, 88f, 36f);
+            if (NeighborMod.Settings.IsSharing && Sharing.SharedHome() != home)
+            {
+                if (Widgets.ButtonText(new Rect(row.xMax - 158f, row.y + 9f, 150f, 36f), "NC_OwnChoose".Translate(), active: !Sharing.Busy)) Sharing.Choose(home);
+                visit.x -= 158f;
+            }
+            if (Visit.Active || Find.CurrentMap == null) return false;
+            TooltipHandler.TipRegion(visit, "NC_OwnVisitDesc".Translate());
+            return Widgets.ButtonText(visit, "NC_Visit".Translate());
         }
 
         private void DrawList(Rect list)

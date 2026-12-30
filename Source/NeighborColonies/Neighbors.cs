@@ -27,6 +27,8 @@ namespace NeighborColonies
         public float? Latitude;
         public DateTime SavedAt;
         public bool Readable;
+        /// <summary>The same neighbor, also after moving: people share one colony, and a gravship gets a new map wherever it lands.</summary>
+        public string Key => Author ?? Id;
         /// <summary>Kept by the player as it was. Never changes and is not on the world map.</summary>
         public bool Kept;
         public bool Own;
@@ -40,7 +42,7 @@ namespace NeighborColonies
             get
             {
                 if (!Kept && Favorite) return "NC_Followed".Translate() + " · " + Details;
-                if (!ComesAndGoes || !NeighborWorldComponent.Instance.TryGetStay(Id, out bool away, out int days)) return Details;
+                if (!ComesAndGoes || !NeighborWorldComponent.Instance.TryGetStay(this, out bool away, out int days)) return Details;
                 return (away ? "NC_ReturnsIn" : "NC_LeavesIn").Translate(days) + " · " + Details;
             }
         }
@@ -104,7 +106,9 @@ namespace NeighborColonies
                 i.Own = true;
                 i.Title = Names.Own(i.Title);
             }
-            return all.GroupBy(i => i.Readable && !i.Kept ? i.Id : i.Path).Select(g => g.First()).OrderByDescending(i => i.Favorite).ToList();
+            // One colony per person: the older one is where they were before.
+            return all.GroupBy(i => i.Readable && !i.Kept ? i.Key : i.Path).Select(g => g.First())
+                .GroupBy(i => i.Readable && !i.Kept ? i.Id : i.Path).Select(g => g.First()).OrderByDescending(i => i.Favorite).ToList();
         }
 
         private static IEnumerable<Known> Files(string folder, bool shared, bool kept = false) =>
@@ -238,7 +242,7 @@ namespace NeighborColonies
     {
         private string id;
         private Dictionary<string, int> tiles = new Dictionary<string, int>();
-        /// <summary>When each colony arrived or left. The end is not stored, so that changed settings apply at once.</summary>
+        /// <summary>When each neighbor arrived or left. The end is not stored, so that changed settings apply at once.</summary>
         private Dictionary<string, int> began = new Dictionary<string, int>();
         private HashSet<string> away = new HashSet<string>();
         private HashSet<int> homes = new HashSet<int>();
@@ -317,12 +321,12 @@ namespace NeighborColonies
             .Where(o => o is MapParent && o.Faction != null && o.Faction == Faction.OfPlayerSilentFail && o.Tile.Valid && o.Tile.Layer == world.grid.Surface)
             .Select(o => o.Tile.tileId);
 
-        public bool IsAway(NeighborInfo info) => info.ComesAndGoes && away.Contains(info.Id);
+        public bool IsAway(NeighborInfo info) => info.ComesAndGoes && away.Contains(info.Key);
 
-        public bool TryGetStay(string neighborId, out bool isAway, out int days)
+        public bool TryGetStay(NeighborInfo info, out bool isAway, out int days)
         {
-            isAway = away.Contains(neighborId);
-            days = began.TryGetValue(neighborId, out int start)
+            isAway = away.Contains(info.Key);
+            days = began.TryGetValue(info.Key, out int start)
                 ? Mathf.Max(1, Mathf.CeilToInt((start + Length(isAway) - Now) / (float)GenDate.TicksPerDay)) : 0;
             return days > 0;
         }
@@ -335,26 +339,26 @@ namespace NeighborColonies
         {
             if (!info.ComesAndGoes)
             {
-                began.Remove(info.Id);
-                away.Remove(info.Id);
+                began.Remove(info.Key);
+                away.Remove(info.Key);
                 return true;
             }
-            if (!began.TryGetValue(info.Id, out int start))
+            if (!began.TryGetValue(info.Key, out int start))
             {
                 // New ones are here at once. The first stay is shortened by chance, so that they do not all leave together.
-                int seed = (int)((uint)GenText.StableStringHash(Id + info.Id) % 1000u);
+                int seed = (int)((uint)GenText.StableStringHash(Id + info.Key) % 1000u);
                 start = Now - (int)(Length(false) * 2L / 3 * seed / 1000);
-                away.Remove(info.Id);
+                away.Remove(info.Key);
             }
-            bool wasAway = away.Contains(info.Id), isAway = wasAway;
+            bool wasAway = away.Contains(info.Key), isAway = wasAway;
             while (start + Length(isAway) <= Now)
             {
                 start += Length(isAway);
                 isAway = !isAway;
             }
-            if (isAway) away.Add(info.Id);
-            else away.Remove(info.Id);
-            began[info.Id] = start;
+            if (isAway) away.Add(info.Key);
+            else away.Remove(info.Key);
+            began[info.Key] = start;
             nextSync = Math.Min(nextSync, start + Length(isAway));
             if (wasAway && !isAway && NeighborMod.Settings.Announce)
                 Messages.Message(Names.With("NC_Returned", info.Title), MessageTypeDefOf.SilentInput, false);

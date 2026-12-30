@@ -81,8 +81,8 @@ namespace NeighborColonies
         /// <summary>The public id of an installation. Others use it to block everything from one person.</summary>
         public static string AuthorOf(string ownerKey) => Hash(Encoding.UTF8.GetBytes("author:" + ownerKey)).Substring(0, 32);
 
-        /// <summary>Opens an unlisted colony. The server derives the same code from the key.</summary>
-        public static string CodeOf(string ownerKey, string id) => Hash(Encoding.UTF8.GetBytes("code:" + ownerKey + ":" + id)).Substring(0, 32);
+        /// <summary>Opens the unlisted colony of a person, wherever it is. The server derives the same code from the key.</summary>
+        public static string CodeOf(string ownerKey) => Hash(Encoding.UTF8.GetBytes("code:" + ownerKey)).Substring(0, 32);
 
         public static bool IsCode(string text) => text != null && Regex.IsMatch(text, "^[0-9a-f]{32}$");
 
@@ -189,7 +189,9 @@ namespace NeighborColonies
             {
                 if (keep.Contains(path)) continue;
                 if (!TryReadName(Path.GetFileName(path), out string author, out string code) || !request.Followed.Contains(author)
-                    || request.Blocked.Contains(author) || code != null && !request.Codes.Contains(code))
+                    || request.Blocked.Contains(author) || code != null && !request.Codes.Contains(code)
+                    // Someone who has moved is not gone. Only the new place counts, once it has arrived here.
+                    || keep.Any(other => TryReadName(Path.GetFileName(other), out string owner, out _) && owner == author && File.Exists(other)))
                 {
                     File.Delete(path);
                     continue;

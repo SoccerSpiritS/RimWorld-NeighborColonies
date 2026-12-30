@@ -42,14 +42,15 @@
   <NC_SharePublicDesc>이 모드를 쓰는 모든 사람이 내 정착지를 볼 수 있습니다.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>내가 코드를 알려 준 사람만 볼 수 있습니다. 코드는 이웃 탭에서 복사합니다.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>아무것도 올리지 않습니다. 전에 공유한 정착지는 서버에서 내립니다.</NC_ShareOffDesc>
-  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 함께 사는 사람들의 관계, 이념 이름과 역할, 작위와 노예 여부가 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 한 사람당 정착지 하나만 공유되며, 다른 정착지를 올리면 전에 올린 것은 내려갑니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
+  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬·장비·건강 상태, 함께 사는 사람들의 관계, 이념 이름과 역할, 작위와 노예 여부가 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 한 사람당 주 정착지 하나만 공유되며, 이동하거나 다른 정착지를 올리면 전에 올린 것은 내려갑니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
   <NC_ShareTitle>내 정착지 공개 범위</NC_ShareTitle>
   <NC_ShareButton>공개 범위: {0}</NC_ShareButton>
   <NC_Own>(내 정착지)</NC_Own>
   <NC_OwnOnline>서버에 올라가 있음: {0} · {1}에 갱신</NC_OwnOnline>
   <NC_OwnChanging>{0}(으)로 아직 바뀌지 않음</NC_OwnChanging>
   <NC_OwnWaiting>아직 서버에 없음. 저장하면 {0}로 올라갑니다</NC_OwnWaiting>
-  <NC_OwnOther>공유하지 않음. 한 사람당 정착지 하나만 공유합니다</NC_OwnOther>
+  <NC_OwnOther>공유하지 않음. 주 정착지 하나만 공유합니다</NC_OwnOther>
+  <NC_OwnVisitDesc>지금 올리면 다른 사람에게 어떻게 보이는지 구경합니다. 서버에는 올라가지 않습니다. 상대방에게 없는 DLC의 내용은 여기 보여도 상대방에게는 빠집니다.</NC_OwnVisitDesc>
   <NC_OwnChoose>이 정착지로 공유</NC_OwnChoose>
   <NC_OwnRemoving>서버에서 내리는 중. 안 되면 다음에 저장할 때 다시 시도합니다</NC_OwnRemoving>
   <NC_OwnOffline>서버에 없음. 다른 사람에게 보이지 않습니다</NC_OwnOffline>
@@ -83,7 +84,7 @@
   <NC_CodeHint>정착지 코드</NC_CodeHint>
   <NC_CodeTip>일부 공개 정착지의 코드를 여기에 붙여 넣으세요.</NC_CodeTip>
   <NC_CodeCopy>내 코드 복사</NC_CodeCopy>
-  <NC_CodeCopied>코드를 복사했습니다. 코드를 아는 사람은 이 정착지를 볼 수 있습니다.</NC_CodeCopied>
+  <NC_CodeCopied>코드를 복사했습니다. 코드를 아는 사람은 내가 일부 공개로 올리는 정착지를 볼 수 있습니다. 이동하거나 다른 정착지로 바꿔도 코드는 같습니다.</NC_CodeCopied>
   <NC_CodeBad>정착지 코드가 아닙니다. 코드는 영문과 숫자 32자입니다.</NC_CodeBad>
   <NC_CodeOwn>내 정착지의 코드입니다.</NC_CodeOwn>
   <NC_CodeRemove>이 정착지를 목록에서 빼기</NC_CodeRemove>

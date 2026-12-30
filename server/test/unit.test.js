@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const keyOf = (letter) => letter.repeat(64);
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 const authorOf = (key) => sha("author:" + key).slice(0, 32);
-const codeOf = (key, id) => sha("code:" + key + ":" + id).slice(0, 32);
+const codeOf = (key) => sha("code:" + key).slice(0, 32);
 const file = gzipSync(JSON.stringify({ hello: "colony" }));
 let db, env;
 
@@ -57,7 +57,7 @@ test("an expired colony is not served, and is deleted with its file by the daily
   assert.deepEqual(await listed(), ["new-1"]);
   assert.equal((await call("colonies/old-1")).status, 404);
   assert.equal((await call("colonies/old-1", { headers: { "X-Known-Hash": sha(file) } })).status, 404);
-  assert.equal((await call("shared/" + codeOf(keyOf("b"), "old-2"))).status, 404);
+  assert.equal((await call("shared/" + codeOf(keyOf("b")))).status, 404);
   assert.equal(count("parts"), 3);
   await worker.scheduled({}, env);
   assert.deepEqual([count("colonies"), count("parts")], [1, 1]);
@@ -139,7 +139,7 @@ test("what players do most often reads only the rows it needs", async () => {
   const known = { "X-Known-Hash": sha(file) };
   const [list] = await plansOf("colonies");
   assert.match(list, /USING INDEX newest_public/);
-  for (const path of ["colonies/x-1", "shared/" + codeOf(keyOf("b"), "x-2")]) {
+  for (const path of ["colonies/x-1", "shared/" + codeOf(keyOf("b"))]) {
     assert.equal((await plansOf(path, known)).length, 1, "nothing is read of a file that the caller has");
     used = [list, ...(await plansOf(path)), ...(await plansOf(path, known))];
     for (const plan of used) assert.doesNotMatch(plan, /SCAN (colonies|parts)(?! USING INDEX newest_public)|TEMP B-TREE/);

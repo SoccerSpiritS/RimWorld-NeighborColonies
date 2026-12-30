@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using RimWorld;
 using RimWorld.Planet;
@@ -38,14 +39,33 @@ namespace NeighborColonies
             }
         }
 
-        public static void Begin(Snapshot snapshot, NeighborInfo info = null)
+        /// <summary>Shows the player's own colony the way others get to see it: packed for the upload, unpacked and rebuilt.</summary>
+        public static void Preview(Map home)
+        {
+            try
+            {
+                using (var file = new MemoryStream())
+                {
+                    SnapshotFiles.Write(Exporter.Capture(home), file);
+                    file.Position = 0;
+                    Begin(SnapshotFiles.Read(file), null, true);
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Error("[NeighborColonies] Preview failed: " + e);
+                Messages.Message("NC_LoadFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+            }
+        }
+
+        public static void Begin(Snapshot snapshot, NeighborInfo info = null, bool own = false)
         {
             if (Active) return;
             LongEventHandler.QueueLongEvent(() =>
             {
                 try
                 {
-                    Build(snapshot, info);
+                    Build(snapshot, info, own);
                 }
                 catch (Exception e)
                 {
@@ -72,7 +92,7 @@ namespace NeighborColonies
             Messages.Message("NC_LoadFailed".Translate(), MessageTypeDefOf.RejectInput, false);
         }
 
-        private static void Build(Snapshot snapshot, NeighborInfo info)
+        private static void Build(Snapshot snapshot, NeighborInfo info, bool own)
         {
             returnMap = Find.CurrentMap;
             returnCell = Find.CameraDriver.MapPosition;
@@ -92,7 +112,7 @@ namespace NeighborColonies
             if (GenStep_BuildSnapshot.Skipped > 0)
                 Log.Message("[NeighborColonies] " + GenStep_BuildSnapshot.Skipped + " things could not be recreated.");
 
-            Find.WindowStack.Add(new Window_Visit(Names.Title(snapshot), info, snapshot, GenStep_BuildSnapshot.IsIncomplete(snapshot)));
+            Find.WindowStack.Add(new Window_Visit(own ? Names.Own(Names.Title(snapshot)) : Names.Title(snapshot), info, snapshot, GenStep_BuildSnapshot.IsIncomplete(snapshot)));
             Find.Selector.ClearSelection();
             Current.Game.CurrentMap = map;
             Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
@@ -162,6 +182,7 @@ namespace NeighborColonies
     public class Window_Visit : Window
     {
         private readonly string title;
+        public string Title => title;
         private readonly NeighborInfo info;
         private readonly Snapshot snapshot;
 

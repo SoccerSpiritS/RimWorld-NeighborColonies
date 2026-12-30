@@ -51,7 +51,7 @@ async function handle(request, env) {
 
   const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
   if (env.WRITES && !(await env.WRITES.limit({ key: address })).success) return problem(429, "Too many requests");
-  const owner = await ownerOf(request, name);
+  const owner = await ownerOf(request);
   if (!owner) return problem(400, "Missing or malformed owner key");
   const banned = (env.BANNED ?? "").split(",").map((entry) => entry.trim());
   if (request.method === "PUT" && banned.includes(owner.author)) return problem(403, "Not allowed");
@@ -70,14 +70,14 @@ async function handle(request, env) {
 
 /**
  * Everything the server knows about an uploader comes from the random key of their installation:
- * a public id that others can block, and the code of the unlisted colony. The key itself is not stored.
+ * a public id that others can block, and the code that opens their colony while it is unlisted. The key itself is not stored.
  */
-async function ownerOf(request, id) {
+async function ownerOf(request) {
   const key = request.headers.get("X-Owner-Key") ?? "";
   if (!OWNER_KEY.test(key)) return null;
   return {
     author: (await sha256("author:" + key)).slice(0, 32),
-    code: (await sha256("code:" + key + ":" + id)).slice(0, 32),
+    code: (await sha256("code:" + key)).slice(0, 32),
   };
 }
 

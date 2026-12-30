@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace NeighborColonies
@@ -92,14 +93,27 @@ namespace NeighborColonies
 
         /// <summary>
         /// Everyone shares one colony: the one the player picked, otherwise the one that is already online, otherwise the largest.
+        /// If that one was a gravship, it stays the shared one wherever it lands. Null while it is under way.
         /// </summary>
         public static Map SharedHome()
         {
             List<Map> homes = Homes();
-            return homes.FirstOrDefault(m => Exporter.IdOf(m) == Settings.Chosen)
-                ?? homes.FirstOrDefault(m => Settings.Online.ContainsKey(Exporter.IdOf(m)))
-                ?? homes.OrderByDescending(m => m.mapPawns.FreeColonistsSpawnedCount).FirstOrDefault();
+            Map home = homes.FirstOrDefault(m => Exporter.IdOf(m) == Settings.Chosen)
+                ?? homes.FirstOrDefault(m => Settings.Online.ContainsKey(Exporter.IdOf(m)));
+            // With a grav anchor, the place the ship has left stays behind as a map.
+            if (Settings.Ship != null && (home == null || ShipOf(home) != Settings.Ship && home.mapPawns.FreeColonistsSpawnedCount == 0))
+            {
+                Map landed = homes.FirstOrDefault(m => ShipOf(m) == Settings.Ship);
+                if (landed != null) return landed;
+                if (Current.ProgramState == ProgramState.Playing
+                    && Find.WorldObjects.AllWorldObjects.OfType<Gravship>().Any(g => ShipId(g.Engine) == Settings.Ship)) return null;
+            }
+            return home ?? homes.OrderByDescending(m => m.mapPawns.FreeColonistsSpawnedCount).FirstOrDefault();
         }
+
+        public static string ShipOf(Map map) => ThingDefOf.GravEngine == null ? null : ShipId(map.listerThings.ThingsOfDef(ThingDefOf.GravEngine).FirstOrDefault());
+
+        private static string ShipId(Thing engine) => engine == null ? null : NeighborWorldComponent.Instance.Id + ":" + engine.thingIDNumber;
 
         public static void Choose(Map map)
         {
@@ -116,6 +130,8 @@ namespace NeighborColonies
             if (map != null)
             {
                 string id = Exporter.IdOf(map);
+                // In a new game nobody has landed yet, and an empty map is no colony to look at.
+                if (!now && map.mapPawns.FreeColonistsSpawnedCount == 0) return;
                 if (!now && lastUpload.TryGetValue(id, out DateTime last) && DateTime.UtcNow - last < UploadPause) return;
                 waiting.Enqueue(() =>
                 {
@@ -124,6 +140,7 @@ namespace NeighborColonies
                     bool unlisted = Settings.Share == Visibility.Unlisted;
                     Snapshot snapshot = Exporter.Capture(map);
                     lastUpload[id] = DateTime.UtcNow;
+                    Settings.Ship = ShipOf(map);
                     // Remembered before sending, so that it can be taken down even if the answer gets lost.
                     if (!Settings.Uploaded.Contains(id)) Settings.Uploaded.Add(id);
                     Settings.TakeDown.Remove(id);
@@ -185,7 +202,7 @@ namespace NeighborColonies
         {
             string code = (text ?? "").Trim().ToLowerInvariant();
             if (!SharingClient.IsCode(code)) return "NC_CodeBad".Translate();
-            if (Settings.Uploaded.Any(id => SharingClient.CodeOf(Settings.OwnerKey, id) == code)) return "NC_CodeOwn".Translate();
+            if (SharingClient.CodeOf(Settings.OwnerKey) == code) return "NC_CodeOwn".Translate();
             if (!Settings.Codes.Contains(code))
             {
                 Settings.Codes.Add(code);

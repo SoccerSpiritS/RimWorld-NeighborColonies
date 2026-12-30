@@ -24,6 +24,8 @@ namespace NeighborColonies
         private static Uri server;
         private static int tries, files;
         private static Snapshot changing;
+        private const string MovedId = "friend-moved-1";
+        private static int movePart, oldTile;
         private static bool menuOpen, swapped, asked;
         private static Map second;
         private static Snapshot Copy(string id)
@@ -74,7 +76,7 @@ namespace NeighborColonies
             NeighborWorldComponent world = NeighborWorldComponent.Instance;
             NeighborInfo info = Shown(PublicId);
             int tile = world.OnMap(PublicId).Tile;
-            world.TryGetStay(PublicId, out bool away, out int days);
+            world.TryGetStay(info, out bool away, out int days);
             check(!away && days >= 10 && days <= 30, "a new colony is here for " + days + " days");
             say(world.OnMap(PublicId).GetInspectString());
             int left = days * GenDate.TicksPerDay;
@@ -83,7 +85,7 @@ namespace NeighborColonies
             check(Shown(PublicId) != null, "it stays until then");
             NeighborWorldComponent.TestTicks = left;
             world.WorldComponentTick();
-            world.TryGetStay(PublicId, out away, out days);
+            world.TryGetStay(info, out away, out days);
             check(Shown(PublicId) == null && away && days >= 29 && days <= 30, "then it leaves for " + days + " days");
             check(NeighborFiles.All().Any(n => n.Id == PublicId && world.IsAway(n)), "the list still knows it");
             say(info.Line);
@@ -96,7 +98,7 @@ namespace NeighborColonies
             {
                 NeighborWorldComponent.TestTicks += more * GenDate.TicksPerDay;
                 world.WorldComponentTick();
-                world.TryGetStay(PublicId, out away, out days);
+                world.TryGetStay(info, out away, out days);
             }
             Pass(30);
             check(Shown(PublicId) == null && away, "it leaves again");
@@ -115,7 +117,7 @@ namespace NeighborColonies
             Settings.AwayDays = 100;
             Settings.Announce = true;
             NeighborMod.Instance.WriteSettings();
-            world.TryGetStay(PublicId, out away, out days);
+            world.TryGetStay(info, out away, out days);
             check(!away && days <= 5, "changed settings apply at once: " + days + " days");
             Pass(5);
             check(away && days > 90 && days <= 100, "and to the time away: " + days + " days");
@@ -124,7 +126,7 @@ namespace NeighborColonies
             Pass(5);
             Settings.ResetNeighbors();
             NeighborMod.Instance.WriteSettings();
-            world.TryGetStay(PublicId, out away, out days);
+            world.TryGetStay(info, out away, out days);
             check(away && days <= 30, "the defaults are back: " + days + " days");
             Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
         }
@@ -149,7 +151,7 @@ namespace NeighborColonies
                     Sharing.SetVisibility(Visibility.Off);
                     Map home = Find.Maps.First(m => m.IsPlayerHome);
                     ownId = Exporter.IdOf(home);
-                    ownCode = SharingClient.CodeOf(Settings.OwnerKey, ownId);
+                    ownCode = SharingClient.CodeOf(Settings.OwnerKey);
                     foreach (string id in new[] { PublicId, HiddenId })
                     {
                         Snapshot friend = Exporter.Capture(home);
@@ -169,7 +171,7 @@ namespace NeighborColonies
                     ComeAndGo(check, say);
                     check(Shown(HiddenId) == null && listed.All(c => c.Id != HiddenId), "an unlisted colony is not visible to others");
                     check(Sharing.AddCode("nonsense") != null, "nonsense is not accepted as a code");
-                    check(Sharing.AddCode("  " + SharingClient.CodeOf(hiddenKey, HiddenId).ToUpperInvariant() + " ") == null, "a pasted code is accepted");
+                    check(Sharing.AddCode("  " + SharingClient.CodeOf(hiddenKey).ToUpperInvariant() + " ") == null, "a pasted code is accepted");
                     return true;
                 case 2:
                     if (NeighborWorldComponent.TestTicks > 0)
@@ -294,7 +296,7 @@ namespace NeighborColonies
                 case 15:
                     if (WaitFor(Shown(PublicId) != null, true, say)) return true;
                     check(Shown(PublicId) != null, "unblocking brings the person back");
-                    Sharing.RemoveCode(SharingClient.CodeOf(hiddenKey, HiddenId));
+                    Sharing.RemoveCode(SharingClient.CodeOf(hiddenKey));
                     check(Shown(HiddenId) == null, "removing a code hides its colony");
                     files = FileCount();
                     SharingClient.Server = new Uri("http://127.0.0.1:9");
@@ -339,7 +341,37 @@ namespace NeighborColonies
                     Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
                     return true;
                 case 21:
-                    Picture("shot9-favorites.png");
+                    if (movePart == 0)
+                    {
+                        Picture("shot9-favorites.png");
+                        // A gravship lands elsewhere: the same person, another map, another place.
+                        oldTile = NeighborWorldComponent.Instance.OnMap(PublicId).Tile.tileId;
+                        changing.Id = MovedId;
+                        changing.Longitude = changing.Longitude > 0f ? changing.Longitude - 90f : changing.Longitude + 90f;
+                        changing.SavedAt = changing.SavedAt.AddMinutes(5);
+                        Do(() => SharingClient.Upload(publicKey, changing, false));
+                        movePart = 1;
+                        Again = true;
+                        return true;
+                    }
+                    if (movePart == 1)
+                    {
+                        if (WaitFor(Shown(MovedId) != null, true, say)) return true;
+                        NeighborSettlement moved = NeighborWorldComponent.Instance.OnMap(MovedId);
+                        float distance = moved == null ? 0f : Find.WorldGrid.ApproxDistanceInTiles(moved.Tile, new RimWorld.Planet.PlanetTile(oldTile, Find.WorldGrid.Surface));
+                        check(moved != null && distance > 20f, "someone who moved is shown at the new place, tiles away: " + Mathf.RoundToInt(distance));
+                        check(Shown(PublicId) == null && NeighborFiles.All().Count(n => n.Author == moved?.Info.Author && !n.Kept) == 1
+                            && Directory.GetFiles(SnapshotFiles.SharedFolder).All(f => !f.Contains(PublicId)), "and no longer at the old one, although they are followed");
+                        check(NeighborFiles.All().Count(n => n.Kept && n.Id == PublicId) == 1, "what was kept of the old place stays in the list");
+                        changing.Id = PublicId;
+                        changing.SavedAt = changing.SavedAt.AddMinutes(5);
+                        Do(() => SharingClient.Upload(publicKey, changing, false));
+                        movePart = 2;
+                        Again = true;
+                        return true;
+                    }
+                    if (WaitFor(Shown(PublicId) != null && Shown(MovedId) == null, true, say)) return true;
+                    check(Shown(PublicId) != null && Shown(MovedId) == null, "moving back works as well");
                     return true;
                 case 22:
                     Find.MainTabsRoot.EscapeCurrentTab(false);
@@ -388,6 +420,17 @@ namespace NeighborColonies
                     Picture("shotB-two.png");
                     return true;
                 case 28:
+                    Thing engine = ThingMaker.MakeThing(ThingDefOf.GravEngine);
+                    engine.SetFactionDirect(Faction.OfPlayer);
+                    GenSpawn.Spawn(engine, second.Center, second);
+                    var online = Settings.Online.ToDictionary(p => p.Key, p => p.Value);
+                    Settings.Online.Clear();
+                    Settings.Chosen = "a map that the ship has left";
+                    check(Sharing.SharedHome() != second, "without a ship, the largest colony is the main one");
+                    Settings.Ship = Sharing.ShipOf(second);
+                    check(Settings.Ship != null && Sharing.SharedHome() == second, "a gravship stays the main colony after it has moved");
+                    Settings.Ship = null;
+                    Settings.Online = online;
                     Sharing.Choose(second);
                     return true;
                 case 29:
@@ -396,6 +439,8 @@ namespace NeighborColonies
                     Sharing.StateOf(ownId, out bool firstOnline);
                     Sharing.StateOf(Exporter.IdOf(second), out bool secondOnline);
                     check(!firstOnline && secondOnline && Settings.Uploaded.Count == 1, "the player can pick the other one, which replaces the first");
+                    check(listed.Count(c => c.Author == SharingClient.AuthorOf(Settings.OwnerKey)) == 1, "others see only the main colony");
+                    check(Settings.Ship == Sharing.ShipOf(second), "the ship of the shared colony is remembered");
                     Sharing.SetVisibility(Visibility.Off);
                     return true;
                 case 30:

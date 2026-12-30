@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const newKey = () => randomBytes(32).toString("hex");
 const authorOf = (key) => sha("author:" + key).slice(0, 32);
-const codeOf = (key, id) => sha("code:" + key + ":" + id).slice(0, 32);
+const codeOf = (key) => sha("code:" + key).slice(0, 32);
 const store = mkdtempSync(join(tmpdir(), "nc-server-"));
 const file = gzipSync(JSON.stringify({ hello: "colony" }));
 let worker;
@@ -89,11 +89,11 @@ test("stores, lists, returns and replaces a public colony", async () => {
 });
 
 test("an unlisted colony is only reachable with its code", async () => {
-  const owner = newKey(), code = codeOf(owner, "hidden-1");
+  const owner = newKey(), code = codeOf(owner);
   assert.equal((await put("hidden-1", owner, "unlisted")).status, 200);
   assert.ok(!(await listed()).some((c) => c.id === "hidden-1"));
   assert.equal(await status("/colonies/hidden-1"), 404);
-  assert.equal(await status("/shared/" + codeOf(newKey(), "hidden-1")), 404);
+  assert.equal(await status("/shared/" + codeOf(newKey())), 404);
   const response = await call("/shared/" + code);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("X-Colony-Author"), authorOf(owner));
@@ -101,7 +101,7 @@ test("an unlisted colony is only reachable with its code", async () => {
 });
 
 test("changing the visibility leaves nothing behind", async () => {
-  const owner = newKey(), code = codeOf(owner, "switch-1");
+  const owner = newKey(), code = codeOf(owner);
   await put("switch-1", owner, "public");
   await put("switch-1", owner, "unlisted");
   assert.equal(await status("/colonies/switch-1"), 404);
@@ -113,6 +113,16 @@ test("changing the visibility leaves nothing behind", async () => {
   assert.equal((await del("switch-1", owner)).status, 204);
   assert.equal(await status("/shared/" + code), 404);
   assert.equal(await status("/colonies/switch-1"), 404);
+});
+
+test("the code of a person stays the same when their colony moves", async () => {
+  const owner = newKey(), code = codeOf(owner), moved = gzipSync("the new place");
+  await put("ship-1", owner, "unlisted");
+  await put("ship-2", owner, "unlisted", moved);
+  assert.deepEqual(Buffer.from(await (await call("/shared/" + code)).arrayBuffer()), moved);
+  // The mod takes down the old one afterwards.
+  assert.equal((await del("ship-1", owner)).status, 204);
+  assert.equal(await status("/shared/" + code), 200);
 });
 
 test("only the owner can replace or delete", async () => {
@@ -128,7 +138,7 @@ test("only the owner can replace or delete", async () => {
 
   await put("owned-2", owner, "unlisted");
   assert.equal((await del("owned-2", other)).status, 204, "does not reveal that it exists");
-  assert.equal(await status("/shared/" + codeOf(owner, "owned-2")), 200, "and does not delete it");
+  assert.equal(await status("/shared/" + codeOf(owner)), 200, "and does not delete it");
 });
 
 test("rejects bad ids, keys, methods, visibilities and files", async () => {
@@ -170,13 +180,14 @@ test("everyone has one colony, and a new one takes the place of the old one", as
     const found = [];
     for (const id of ["one-a", "one-b", "one-c"]) {
       if ((await status("/colonies/" + id)) === 200) found.push("public " + id);
-      if ((await status("/shared/" + codeOf(mine, id))) === 200) found.push("unlisted " + id);
     }
+    // The code belongs to the person, so it says nothing about which colony it opens.
+    if ((await status("/shared/" + codeOf(mine))) === 200) found.push("unlisted");
     return found;
   };
   for (const [id, visibility] of [["one-a", "public"], ["one-b", "public"], ["one-a", "unlisted"], ["one-c", "unlisted"], ["one-c", "unlisted"], ["one-b", "public"]]) {
     assert.equal((await put(id, mine, visibility)).status, 200);
-    assert.deepEqual(await reachable(), [visibility + " " + id]);
+    assert.deepEqual(await reachable(), [visibility === "public" ? "public " + id : "unlisted"]);
   }
   assert.equal((await listed()).filter((c) => c.author === authorOf(mine)).length, 1);
   assert.equal(await status("/colonies/other-1"), 200, "others keep theirs");

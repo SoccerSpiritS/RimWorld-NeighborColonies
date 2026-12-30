@@ -175,10 +175,13 @@ namespace NeighborColonies
                     break;
                 case 4:
                     clock = System.Diagnostics.Stopwatch.StartNew();
-                    Visit.Begin(original);
+                    // Goes the whole way of a colony that is uploaded and downloaded.
+                    Visit.Preview(Find.Maps.First(m => m.IsPlayerHome));
                     break;
                 case 5:
                     Check(Visit.Active, "visit is active");
+                    Check(Find.WindowStack.Windows.OfType<Window_Visit>().Single().Title == Names.Own(Names.Title(original)),
+                        "the player's own colony can be seen as others see it: " + Find.WindowStack.Windows.OfType<Window_Visit>().Single().Title);
                     bool noted = Find.WindowStack.Windows.OfType<Window_Visit>().Single().Incomplete;
                     Say("note about missing content: " + noted + ", content from mods: " + original.Incomplete + ", last one: " + modded);
                     Check(noted == original.Incomplete, "the note only appears when something is missing");

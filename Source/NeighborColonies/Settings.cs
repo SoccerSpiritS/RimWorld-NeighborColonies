@@ -75,6 +75,8 @@ namespace NeighborColonies
         public List<string> Uploaded = new List<string>();
         /// <summary>The colony the player picked for sharing, if there are several.</summary>
         public string Chosen;
+        /// <summary>The gravship of the shared colony, if it has one. Each landing makes a new map, and the ship tells which one it is.</summary>
+        public string Ship;
         /// <summary>What the server has confirmed: visibility and time for each uploaded colony.</summary>
         public Dictionary<string, string> Online = new Dictionary<string, string>();
         /// <summary>Game worlds the player has played on this PC. Files from them are the player's own.</summary>
@@ -134,6 +136,7 @@ namespace NeighborColonies
             Scribe_Values.Look(ref ownerKey, "ownerKey", "");
             Scribe_Collections.Look(ref Uploaded, "uploaded", LookMode.Value);
             Scribe_Values.Look(ref Chosen, "chosen");
+            Scribe_Values.Look(ref Ship, "ship");
             Scribe_Collections.Look(ref Online, "online", LookMode.Value, LookMode.Value);
             Scribe_Collections.Look(ref ownWorlds, "ownWorlds", LookMode.Value);
             if (Online == null) Online = new Dictionary<string, string>();
