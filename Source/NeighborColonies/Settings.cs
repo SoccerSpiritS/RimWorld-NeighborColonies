@@ -32,6 +32,14 @@ namespace NeighborColonies
     public class NeighborSettings : ModSettings
     {
         public Visibility Share = Visibility.Undecided;
+        /// <summary>Goes up when more is uploaded than before. Whoever agreed to less is asked again.</summary>
+        private const int CurrentContent = 2;
+        private int agreedContent;
+        public bool HasAgreed => agreedContent >= CurrentContent;
+        public void Agree() => agreedContent = CurrentContent;
+#if SELFTEST
+        public void TestAgreedToLess() => agreedContent = 0;
+#endif
         public bool Receive = true;
 
         /// <summary>As long as a settlement of the game keeps its goods before it restocks.</summary>
@@ -107,6 +115,7 @@ namespace NeighborColonies
         public override void ExposeData()
         {
             Scribe_Values.Look(ref Share, "share", Visibility.Undecided);
+            Scribe_Values.Look(ref agreedContent, "agreedContent");
             Scribe_Values.Look(ref Receive, "receive", true);
             Scribe_Values.Look(ref StayDays, "stayDays", DefaultDays);
             Scribe_Values.Look(ref AwayDays, "awayDays", DefaultDays);
@@ -263,7 +272,7 @@ namespace NeighborColonies
         /// <summary>Asked once. Watching works without it, but names and maps are only uploaded after a choice.</summary>
         public static void AskVisibility()
         {
-            Find.WindowStack.Add(new Dialog_MessageBox("NC_AskText".Translate() + "\n\n" + "NC_ShareContent".Translate(),
+            Find.WindowStack.Add(new Dialog_MessageBox((Settings.IsSharing ? "NC_AskMore" : "NC_AskText").Translate() + "\n\n" + "NC_ShareContent".Translate(),
                 Label(Visibility.Off), () => Sharing.SetVisibility(Visibility.Off),
                 Label(Visibility.Public), () => Sharing.SetVisibility(Visibility.Public), "NC_AskTitle".Translate())
             {

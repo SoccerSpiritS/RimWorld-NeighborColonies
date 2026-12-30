@@ -39,7 +39,7 @@
   <NC_SharePublicDesc>Everyone who uses this mod can see your colonies.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>Only people you give the code to can see your colonies. Copy the code in the neighbors tab.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>Nothing is uploaded. Colonies you shared before are removed from the server.</NC_ShareOffDesc>
-  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, and their looks, traits and skills. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
+  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, their looks, traits, skills, gear and health, how they are related to each other, the name of their ideoligion, their role and their title. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
   <NC_ShareTitle>Who can see my colonies</NC_ShareTitle>
   <NC_ShareButton>Visibility: {0}</NC_ShareButton>
   <NC_Own>(My colony)</NC_Own>
@@ -56,6 +56,13 @@
   <NC_TakenDown>Removed your colonies from the server.</NC_TakenDown>
   <NC_AskTitle>Neighbor Colonies</NC_AskTitle>
   <NC_AskText>You can now see other players' colonies on the world map. Who may see yours? You can change this at any time in the neighbors tab.</NC_AskText>
+  <NC_AskMore>The mod has been updated. It now also shares the health of your colonists, how they are related, the name of their ideoligion, their role and their title. Nothing new is uploaded until you choose again. Who may see your colony?</NC_AskMore>
+  <NC_Ideo>Ideoligion: {0}</NC_Ideo>
+  <NC_Role>Role: {0}</NC_Role>
+  <NC_RoyalTitle>Title: {0}</NC_RoyalTitle>
+  <NC_Slave>Slave</NC_Slave>
+  <NC_AlsoIncapable>Also incapable of (role or title): {0}</NC_AlsoIncapable>
+  <NC_AlsoRelated>Also related to: {0}</NC_AlsoRelated>
   <NC_Receive>Show public colonies of other players</NC_Receive>
   <NC_ReceiveDesc>Turn this off to see only people you follow and colonies you added by code or file.</NC_ReceiveDesc>
 

@@ -89,7 +89,10 @@ namespace NeighborColonies
                 Find.WindowStack.Add(new Dialog_ModSettings(NeighborMod.Instance));
             if (!settings.IsSharing) return;
             if (Widgets.ButtonText(new Rect(row.x + 310f, row.y, 120f, row.height), "NC_ShareNow".Translate(), active: !Sharing.Busy))
-                Sharing.ShareHome(true);
+                {
+                if (settings.HasAgreed) Sharing.ShareHome(true);
+                else NeighborMod.AskVisibility();
+            }
             Map map = Find.CurrentMap;
             if (settings.Share != Visibility.Unlisted || map == null || !map.IsPlayerHome || !settings.Uploaded.Contains(Exporter.IdOf(map))) return;
             if (Widgets.ButtonText(new Rect(row.x + 440f, row.y, 160f, row.height), "NC_CodeCopy".Translate()))

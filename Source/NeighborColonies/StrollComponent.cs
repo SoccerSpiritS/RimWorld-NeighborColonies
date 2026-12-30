@@ -56,7 +56,7 @@ namespace NeighborColonies
             Find.TickManager.RemoveAllFromMap(map);
             doors = map.listerThings.AllThings.OfType<Building_Door>().ToList();
             walkers = map.mapPawns.AllPawnsSpawned
-                .Where(p => !p.Downed && !p.RaceProps.doesntMove && !p.DevelopmentalStage.Baby())
+                .Where(p => !p.Downed && p.health.capacities.CapableOf(PawnCapacityDefOf.Moving) && !p.RaceProps.doesntMove && !p.DevelopmentalStage.Baby())
                 .Select(p => new Walker { Pawn = p, Home = p.Position, NextMoveTick = now + Rand.Range(0, 300) }).ToList();
         }
 

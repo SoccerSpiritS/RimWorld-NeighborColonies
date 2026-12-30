@@ -6,21 +6,21 @@ using Verse;
 
 namespace NeighborColonies
 {
-    /// <summary>Creates look-alikes of the snapshot's pawns, with no faction, relations or ideoligion.</summary>
+    /// <summary>Creates look-alikes of the snapshot's pawns, with no faction, titles or ideoligion.</summary>
     public static class PawnBuilder
     {
         private const float TicksPerYear = 3600000f;
 
-        public static bool Spawn(Map map, PawnData data)
+        public static Pawn Spawn(Map map, PawnData data)
         {
             var cell = new IntVec3(data.X, 0, data.Z);
-            if (!cell.InBounds(map)) return false;
+            if (!cell.InBounds(map)) return null;
             Pawn pawn = Build(data);
-            if (pawn == null) return false;
+            if (pawn == null) return null;
 
             GenSpawn.Spawn(pawn, cell, map, new Rot4(data.Rot & 3));
             pawn.Drawer?.renderer?.SetAllGraphicsDirty();
-            return true;
+            return pawn;
         }
 
         public static Pawn Build(PawnData data)
@@ -30,6 +30,13 @@ namespace NeighborColonies
 
             Pawn pawn = Generate(kind, data);
             if (data.Humanlike) ApplyPerson(pawn, data);
+            // Last, because genes and gear bring conditions of their own.
+            PawnDetails.ApplyHealth(pawn, data);
+            if (data.Humanlike)
+            {
+                PawnDetails.ApplyAbilities(pawn, data);
+                pawn.Notify_DisabledWorkTypesChanged();
+            }
             if (data.First != null || data.Last != null) pawn.Name = new NameTriple(data.First ?? "", data.Nick ?? "", data.Last ?? "");
             else if (data.Nick != null) pawn.Name = new NameSingle(data.Nick);
             return pawn;
@@ -50,6 +57,8 @@ namespace NeighborColonies
                 fixedChronologicalAge: Math.Max(age, data.ChronologicalTicks / TicksPerYear),
                 fixedGender: kind.RaceProps.hasGenders ? (Gender)data.Gender : (Gender?)null,
                 forceNoIdeo: true,
+                // Otherwise some copies would be labelled as impossible to recruit, by chance.
+                forceRecruitable: true,
                 forbidAnyTitle: true,
                 forcedXenotype: data.Humanlike ? XenotypeDefOf.Baseliner : null,
                 developmentalStages: stage,
@@ -59,6 +68,7 @@ namespace NeighborColonies
 
         private static void ApplyPerson(Pawn pawn, PawnData data)
         {
+            PawnDetails.ForgetIdeo(pawn);
             // The generated person is random, and a leftover trait would clash with the forced traits of genes.
             pawn.health.hediffSet.Clear();
             pawn.apparel.DestroyAll();
@@ -88,14 +98,16 @@ namespace NeighborColonies
 
             foreach (ThingData a in data.Apparel ?? new List<ThingData>())
             {
-                if (GenStep_BuildSnapshot.Make(a) is Apparel apparel) pawn.apparel.Wear(apparel, false);
+                if (!(GenStep_BuildSnapshot.Make(a) is Apparel apparel)) continue;
+                PawnDetails.ApplyGear(apparel, a);
+                pawn.apparel.Wear(apparel, false);
             }
             if (data.Weapon != null && GenStep_BuildSnapshot.Make(data.Weapon) is ThingWithComps weapon
                 && weapon.def.equipmentType == EquipmentType.Primary)
             {
+                PawnDetails.ApplyGear(weapon, data.Weapon);
                 pawn.equipment.AddEquipment(weapon);
             }
-            pawn.Notify_DisabledWorkTypesChanged();
         }
 
         private static void RemoveOwnTraits(Pawn pawn)

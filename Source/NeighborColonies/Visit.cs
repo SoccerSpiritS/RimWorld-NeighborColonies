@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using RimWorld.Planet;
@@ -122,8 +123,11 @@ namespace NeighborColonies
             if (goBack) Find.Selector.ClearSelection();
             Find.Targeter.StopTargeting();
             Find.DesignatorManager.Deselect();
+            List<Pawn> visited = leaving.mapPawns.AllPawns.ToList();
+            // When someone with several children is discarded, the game notes the family in the save.
+            foreach (Pawn pawn in visited) pawn.relations?.ClearAllRelations();
             // Left alone, the game would treat these pawns as lost people and keep them as world pawns.
-            foreach (Pawn pawn in leaving.mapPawns.AllPawns.ToList())
+            foreach (Pawn pawn in visited)
             {
                 try
                 {

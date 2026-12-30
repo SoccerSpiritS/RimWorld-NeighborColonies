@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using RimWorld;
@@ -73,12 +74,23 @@ namespace NeighborColonies
             }
             snapshot.Rock = CellLayer.Encode(cells, i => rocks[i]);
 
-            foreach (Pawn pawn in map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer))
+            snapshot.Pawns = CapturePawns(map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer));
+            return snapshot;
+        }
+
+        public static List<PawnData> CapturePawns(IEnumerable<Pawn> pawns)
+        {
+            var kept = new List<Pawn>();
+            var datas = new List<PawnData>();
+            foreach (Pawn pawn in pawns)
             {
                 PawnData data = CapturePawn(pawn);
-                if (data != null) snapshot.Pawns.Add(data);
+                if (data == null) continue;
+                kept.Add(pawn);
+                datas.Add(data);
             }
-            return snapshot;
+            PawnDetails.CaptureRelations(kept, datas);
+            return datas;
         }
 
         private static string RoofName(RoofDef roof)
@@ -172,6 +184,7 @@ namespace NeighborColonies
             {
                 data.Nick = pawn.Name.ToStringFull;
             }
+            PawnDetails.Capture(pawn, data);
             if (!humanlike) return data;
 
             data.Skills = pawn.skills?.skills.Where(s => Vanilla.Is(s.def))
@@ -200,8 +213,8 @@ namespace NeighborColonies
                 data.Endogenes = pawn.genes.Endogenes.Select(g => Vanilla.Name(g.def)).Where(n => n != null).ToList();
                 data.Xenogenes = pawn.genes.Xenogenes.Select(g => Vanilla.Name(g.def)).Where(n => n != null).ToList();
             }
-            data.Apparel = pawn.apparel?.WornApparel.Select(CaptureThing).Where(a => a != null).ToList();
-            if (pawn.equipment?.Primary != null) data.Weapon = CaptureThing(pawn.equipment.Primary);
+            data.Apparel = pawn.apparel?.WornApparel.Select(a => PawnDetails.CaptureGear(a, CaptureThing(a))).Where(a => a != null).ToList();
+            if (pawn.equipment?.Primary != null) data.Weapon = PawnDetails.CaptureGear(pawn.equipment.Primary, CaptureThing(pawn.equipment.Primary));
             return data;
         }
     }

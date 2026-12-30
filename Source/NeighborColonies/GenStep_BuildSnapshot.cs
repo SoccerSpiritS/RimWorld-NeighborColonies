@@ -35,10 +35,16 @@ namespace NeighborColonies
                 {
                     foreach (ThingData data in things[order]) Try(data.Def, () => SpawnThing(map, data));
                 }
-                foreach (PawnData data in s.Pawns.Where(p => p != null))
+                List<PawnData> datas = s.Pawns.Where(p => p != null).ToList();
+                var pawns = new List<Pawn>();
+                foreach (PawnData data in datas)
                 {
-                    Try(data.Nick ?? data.Kind, () => PawnBuilder.Spawn(map, data));
+                    Pawn pawn = null;
+                    Try(data.Nick ?? data.Kind, () => (pawn = PawnBuilder.Spawn(map, data)) != null);
+                    pawns.Add(pawn);
                 }
+                // Relations refer to positions in the original list, where nothing may be missing.
+                if (datas.Count == s.Pawns.Count) PawnDetails.Finish(pawns, datas);
             }
             finally
             {

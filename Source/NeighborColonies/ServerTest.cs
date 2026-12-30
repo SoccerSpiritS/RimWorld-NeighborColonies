@@ -201,6 +201,10 @@ namespace NeighborColonies
                     CheckState(true, Visibility.Public, check);
                     check(firstUpload != null && !Works(ownCode), "choosing public uploads the colony, status: " + Sharing.Status);
                     check(Shown(ownId) == null, "own colony is not a neighbor");
+                    Settings.TestAgreedToLess();
+                    Sharing.ShareHome(true);
+                    check(!Sharing.Busy && !Settings.HasAgreed, "someone who agreed to share less uploads nothing new");
+                    Settings.Agree();
                     GameDataSaveLoader.SaveGame("nctest-server");
                     Settings.Uploaded.Add("another-save-0");
                     Snapshot another = Copy("another-save-0");

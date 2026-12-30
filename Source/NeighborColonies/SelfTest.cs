@@ -33,7 +33,7 @@ namespace NeighborColonies
         private int step, wait = 120;
         private Snapshot original;
         private string before;
-        private bool failed;
+        private bool failed, socialShown, characterShown, socialTaken;
         private List<Pawn> visited;
         private List<IntVec3> spots;
         private int startTick;
@@ -74,6 +74,7 @@ namespace NeighborColonies
                     Map home = Find.Maps.First(m => m.IsPlayerHome);
                     Current.Game.CurrentMap = home;
                     CameraJumper.TryHideWorld();
+                    if (!GenCommandLine.TryGetCommandLineArg("ncload", out _)) MakeInteresting(home);
                     before = State();
                     Say("state before: " + before);
                     var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -122,11 +123,13 @@ namespace NeighborColonies
                     Check(neighbors.Select(n => n.Tile).Distinct().Count() == neighbors.Count, "neighbors stand on different tiles");
                     Snapshot otherSave = SnapshotFiles.Read(live.Path);
                     otherSave.Id = "other-save-1";
-                    otherSave.World = "otherworld";
+                    // The settings of the test folder remember own worlds from one run to the next.
+                    string otherWorld = Guid.NewGuid().ToString("N");
+                    otherSave.World = otherWorld;
                     string otherPath = Path.Combine(SnapshotFiles.Folder, "other" + SnapshotFiles.Extension);
                     SnapshotFiles.Write(otherSave, otherPath);
                     Check(NeighborFiles.All().Any(n => n.Id == "other-save-1"), "a file from someone else is listed");
-                    NeighborMod.Settings.RememberWorld("otherworld");
+                    NeighborMod.Settings.RememberWorld(otherWorld);
                     Check(NeighborFiles.All().All(n => n.Id != "other-save-1" && n.World != original.World), "exported files of own colonies are not listed, from this save or another");
                     File.Delete(otherPath);
                     Check(!Sharing.Homes().Any(h => { Sharing.StateOf(Exporter.IdOf(h), out bool online); return online; }), "an exported colony does not look uploaded");
@@ -169,6 +172,9 @@ namespace NeighborColonies
                     spots = visited.Select(p => p.Position).ToList();
                     // A save can bring its own dialogs, which show up one after the other and pause the game.
                     CloseDialogs();
+                    Pawn patient = visited.Where(p => p.RaceProps.Humanlike).OrderByDescending(p => p.health.hediffSet.hediffs.Count).First();
+                    Find.Selector.Select(patient, false);
+                    InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Health));
                     startTick = Find.TickManager.TicksGame;
                     Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
                     wait = 540;
@@ -185,6 +191,31 @@ namespace NeighborColonies
                     ScreenCapture.CaptureScreenshot(Out("shot2-visit.png"));
                     break;
                 case 7:
+                    if (!socialShown)
+                    {
+                        socialShown = true;
+                        InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Social));
+                        wait = 30;
+                        step--;
+                        break;
+                    }
+                    if (!characterShown)
+                    {
+                        characterShown = true;
+                        InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Character));
+                        wait = 30;
+                        step--;
+                        ScreenCapture.CaptureScreenshot(Out("shotC-social.png"));
+                        break;
+                    }
+                    if (!socialTaken)
+                    {
+                        socialTaken = true;
+                        ScreenCapture.CaptureScreenshot(Out("shotD-character.png"));
+                        wait = 30;
+                        step--;
+                        break;
+                    }
                     Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Menu);
                     break;
                 case 8:
@@ -239,7 +270,48 @@ namespace NeighborColonies
         }
 
         private static string State() => "maps " + Find.Maps.Count + ", pocket " + Find.World.pocketMaps.Count
-            + ", colonists " + PawnsFinder.AllMaps_FreeColonists.Count;
+            + ", colonists " + PawnsFinder.AllMaps_FreeColonists.Count + ", family records " + Find.RelationshipRecords.Records.Count
+            + ", ideoligions " + Find.IdeoManager.IdeosListForReading.Count;
+
+        /// <summary>Gives the colonists of a new game everything that is hard to copy.</summary>
+        private static void MakeInteresting(Map home)
+        {
+            List<Pawn> p = home.mapPawns.FreeColonistsSpawned.ToList();
+            BodyPartRecord Part(Pawn pawn, string def, int n = 0) => pawn.RaceProps.body.AllParts.Where(x => x.def.defName == def).ElementAt(n);
+            Hediff Add(Pawn pawn, string def, BodyPartRecord part = null, float severity = -1f)
+            {
+                Hediff h = HediffMaker.MakeHediff(DefDatabase<HediffDef>.GetNamed(def), pawn, part);
+                if (severity >= 0f) h.Severity = severity;
+                pawn.health.AddHediff(h, part);
+                return h;
+            }
+            Add(p[0], "BionicArm", Part(p[0], "Shoulder", 1));
+            Add(p[0], "BionicEye", Part(p[0], "Eye", 0));
+            Add(p[0], "PsychicAmplifier", Part(p[0], "Brain"));
+            Add(p[0], "MissingBodyPart", Part(p[0], "Leg", 0));
+            Add(p[0], "Gunshot", Part(p[0], "Torso"), 6f).TryGetComp<HediffComp_GetsPermanent>().IsPermanent = true;
+            Add(p[0], "Cut", Part(p[0], "Torso"), 4f).Tended(0.8f, 1f);
+            Add(p[1], "WoundInfection", Part(p[1], "Leg", 1), 0.4f);
+            Add(p[1], "AlcoholAddiction");
+            Add(p[1], "PegLeg", Part(p[1], "Leg", 0));
+            Add(p[2], "Anesthetic", null, 1f);
+            // A parent with two children is the case in which the game would keep a record.
+            p[1].relations.AddDirectRelation(PawnRelationDefOf.Parent, p[0]);
+            p[2].relations.AddDirectRelation(PawnRelationDefOf.Parent, p[0]);
+            Pawn animal = home.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer).FirstOrDefault(x => x.RaceProps.Animal);
+            if (animal != null) animal.relations.AddDirectRelation(PawnRelationDefOf.Bond, p[1]);
+            Faction empire = Faction.OfEmpire;
+            if (empire != null) p[1].royalty.SetTitle(empire, DefDatabase<RoyalTitleDef>.GetNamed("Knight"), false, false, false);
+            Precept_Role role = p[0].Ideo?.PreceptsListForReading.OfType<Precept_RoleSingle>().FirstOrDefault(r => r.def.leaderRole);
+            if (role != null) role.Assign(p[0], false);
+            ThingDef sword = DefDatabase<ThingDef>.GetNamedSilentFail("MeleeWeapon_MonoSwordBladelink");
+            if (sword != null)
+            {
+                p[2].equipment.DestroyAllEquipment();
+                p[2].equipment.AddEquipment((ThingWithComps)ThingMaker.MakeThing(sword));
+            }
+            foreach (Apparel a in p[0].apparel.WornApparel) a.HitPoints = a.MaxHitPoints / 2;
+        }
 
         private static void Look(Snapshot s, Map map)
         {
@@ -251,6 +323,9 @@ namespace NeighborColonies
 
         private void ReportFilter(Map map)
         {
+            foreach (Pawn p in map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer))
+                foreach (Hediff h in p.health.hediffSet.hediffs.Where(h => h.Visible && !Vanilla.Is(h.def)))
+                    Say("not vanilla condition: " + p.LabelShort + " " + h.LabelCap + (h.Part == null ? "" : " @" + h.Part.Label) + " " + h.def.hediffClass.Name + " from " + (h.def.modContentPack?.Name ?? "(none)"));
             foreach (var g in map.listerThings.AllThings.Where(t => !Vanilla.Is(t.def)).GroupBy(t => t.def))
                 Say("not vanilla: " + g.Key.defName + " x" + g.Count() + " from " + (g.Key.modContentPack?.Name ?? "(none)"));
             foreach (var g in map.terrainGrid.topGrid.Where(t => t != null && !Vanilla.Is(t)).GroupBy(t => t))
@@ -275,6 +350,7 @@ namespace NeighborColonies
             foreach (var p in wrong.Take(40)) Say("   " + p.Value + " " + p.Key);
 
             var pawns = Visit.Map.mapPawns.AllPawnsSpawned.ToList();
+            CompareDetails(pawns);
             Check(pawns.Count == original.Pawns.Count, "pawns " + pawns.Count + " of " + original.Pawns.Count);
             foreach (PawnData d in original.Pawns.Where(p => p.Humanlike))
             {
@@ -292,6 +368,62 @@ namespace NeighborColonies
                 Check(random.All(r => r == ""), "built 40 times, wrong " + random.Count(r => r != "") + ": " + string.Join(" / ", random.Where(r => r != "").Distinct().Take(3)));
             }
         }
+
+        private void CompareDetails(List<Pawn> pawns)
+        {
+            var unused = pawns.ToList();
+            var inOrder = new List<Pawn>();
+            foreach (PawnData d in original.Pawns)
+            {
+                // They have been walking for a moment already.
+                Pawn match = unused.Where(p => p.RaceProps.Humanlike == d.Humanlike
+                    && (d.Humanlike ? (p.Name as NameTriple)?.Nick == d.Nick : p.kindDef.defName == d.Kind && (p.Name == null || p.Name.ToStringFull == d.Nick)))
+                    .OrderBy(p => (p.Position - new IntVec3(d.X, 0, d.Z)).LengthHorizontalSquared).FirstOrDefault();
+                if (match == null) { Check(false, "no copy at the place of " + (d.Nick ?? d.Kind)); return; }
+                unused.Remove(match);
+                inOrder.Add(match);
+            }
+            List<PawnData> copies = Exporter.CapturePawns(inOrder);
+            int conditions = 0, relations = 0;
+            var wrong = new List<string>();
+            for (int i = 0; i < copies.Count; i++)
+            {
+                PawnData a = original.Pawns[i], b = copies[i];
+                conditions += a.Health.Count;
+                relations += a.Relations?.Count ?? 0;
+                void Same(string what, object x, object y)
+                {
+                    string left = JsonSerializer.Serialize(x), right = JsonSerializer.Serialize(y);
+                    if (left != right) wrong.Add((a.Nick ?? a.Kind) + " " + what + "\n     " + left + "\n     " + right);
+                }
+                Same("health", a.Health.Select(Rounded), b.Health.Select(Rounded));
+                Same("downed", a.Downed, b.Downed);
+                Same("relations", Direct(a), Direct(b));
+                if (!a.Humanlike) continue;
+                Same("apparel", a.Apparel.Select(Rounded).OrderBy(x => x), b.Apparel.Select(Rounded).OrderBy(x => x));
+                Same("weapon", Rounded(a.Weapon), Rounded(b.Weapon));
+                Same("abilities", (a.Abilities ?? new List<string>()).OrderBy(x => x), (b.Abilities ?? new List<string>()).OrderBy(x => x));
+                Same("backstory", a.Childhood + a.Adulthood, b.Childhood + b.Adulthood);
+                string shown = inOrder[i].GetInspectString();
+                Same("ideoligion of the visitor's world", null, inOrder[i].Ideo?.name);
+                Same("work the copy cannot do but the original can", 0, b.Incapable & ~a.Incapable);
+                if ((a.Incapable & ~b.Incapable) != 0 && !shown.Contains(Names.With("NC_AlsoIncapable", ""))) wrong.Add(a.Nick + ": missing work limits are not shown");
+                foreach (string text in new[] { a.Ideo, a.Role }) if (text != null && !shown.Contains(text)) wrong.Add(a.Nick + ": not shown: " + text);
+                Say("   " + a.Nick + (a.Downed ? " (down)" : "") + ": " + string.Join(", ", inOrder[i].health.hediffSet.hediffs.Where(h => h.Visible).Select(h => h.LabelCap + (h.Part == null ? "" : " @" + h.Part.Label)).Take(12)));
+                Say("      " + shown.Replace("\n", " | ") + (inOrder[i].equipment.Primary == null ? "" : " | " + inOrder[i].equipment.Primary.LabelCap));
+            }
+            Check(wrong.Count == 0, "details of " + copies.Count + " pawns: " + conditions + " conditions, " + relations + " relations, wrong " + wrong.Count);
+            foreach (string w in wrong.Take(12)) Say("   " + w);
+        }
+
+        private static IEnumerable<string> Direct(PawnData d) =>
+            (d.Relations ?? new List<RelationData>()).Where(r => r.Direct).Select(r => r.Def + r.Other).OrderBy(x => x);
+
+        private static string Rounded(HediffData h) =>
+            string.Join("/", h.Def, h.Part, h.PartIndex, h.Severity.ToString("0.00"), h.Level, h.Chemical, h.Fresh, h.LastInjury, h.Permanent, h.Pain, h.TendTicks, h.TendQuality.ToString("0.00"));
+
+        private static string Rounded(ThingData t) => t == null ? "" :
+            string.Join("/", t.Def, t.Stuff, t.Quality, t.Style, (t.Condition ?? 1f).ToString("0.0"), t.Tainted, t.Name, t.WeaponColor, string.Join(",", t.WeaponTraits ?? new List<string>()));
 
         private static string Differences(PawnData d, Pawn pawn)
         {

@@ -114,6 +114,14 @@ namespace NeighborColonies
         public float? Growth { get; set; }
         /// <summary>Def is packed up for carrying.</summary>
         public bool Minified { get; set; }
+
+        // Only for what people wear and carry.
+        /// <summary>Share of its hit points that is left, if any are missing.</summary>
+        public float? Condition { get; set; }
+        public bool Tainted { get; set; }
+        public string Name { get; set; }
+        public List<string> WeaponTraits { get; set; }
+        public string WeaponColor { get; set; }
     }
 
     public class PawnData
@@ -154,6 +162,46 @@ namespace NeighborColonies
 
         public List<ThingData> Apparel { get; set; }
         public ThingData Weapon { get; set; }
+
+        /// <summary>Null in files from versions that did not save it.</summary>
+        public List<HediffData> Health { get; set; }
+        public bool Downed { get; set; }
+        /// <summary>Work tags the pawn cannot do, whatever the reason.</summary>
+        public int Incapable { get; set; }
+        public List<string> Abilities { get; set; }
+        public List<RelationData> Relations { get; set; }
+        public string Ideo { get; set; }
+        public string Role { get; set; }
+        public string Title { get; set; }
+        public string Mutant { get; set; }
+        public bool Slave { get; set; }
+    }
+
+    public class HediffData
+    {
+        public string Def { get; set; }
+        public string Part { get; set; }
+        /// <summary>Tells left from right.</summary>
+        public int PartIndex { get; set; }
+        public float Severity { get; set; }
+        public int Age { get; set; }
+        public int Level { get; set; }
+        public string Chemical { get; set; }
+        public bool Fresh { get; set; }
+        public string LastInjury { get; set; }
+        public bool Permanent { get; set; }
+        public int Pain { get; set; }
+        public int TendTicks { get; set; }
+        public float TendQuality { get; set; }
+    }
+
+    public class RelationData
+    {
+        public string Def { get; set; }
+        /// <summary>Position of the other one in the list of pawns.</summary>
+        public int Other { get; set; }
+        /// <summary>Stored by the game itself and not derived from other relations.</summary>
+        public bool Direct { get; set; }
     }
 
     public class SkillData

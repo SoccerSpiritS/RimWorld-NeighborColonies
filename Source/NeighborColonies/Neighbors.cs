@@ -58,7 +58,7 @@ namespace NeighborColonies
             Regex.Replace(key.Translate().ToString(), "\\{(\\d)\\}", m => int.Parse(m.Groups[1].Value) is int i && i < names.Length ? names[i] : m.Value);
 
         /// <summary>Names come from other people's files. The game reports blank lines in inspect texts as errors.</summary>
-        private static string OneLine(string text)
+        public static string OneLine(string text)
         {
             text = string.Join(" ", (text ?? "").StripTags().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
             return text.Length == 0 ? "?" : text.Length > 60 ? text.Substring(0, 60) : text;
@@ -261,7 +261,7 @@ namespace NeighborColonies
                 synced = true;
                 Sync();
                 saved = true;
-                if (NeighborMod.Settings.Share == Visibility.Undecided) NeighborMod.AskVisibility();
+                if (NeighborMod.Settings.Share == Visibility.Undecided || NeighborMod.Settings.IsSharing && !NeighborMod.Settings.HasAgreed) NeighborMod.AskVisibility();
             }
             if (saved)
             {

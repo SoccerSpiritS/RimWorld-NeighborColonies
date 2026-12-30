@@ -111,7 +111,7 @@ namespace NeighborColonies
         /// <summary>Uploads the player's colony, unless <paramref name="now"/>, at most every 30 minutes.</summary>
         public static void ShareHome(bool now)
         {
-            if (!Settings.IsSharing) return;
+            if (!Settings.IsSharing || !Settings.HasAgreed) return;
             Map map = SharedHome();
             if (map != null)
             {
@@ -150,6 +150,7 @@ namespace NeighborColonies
         public static void SetVisibility(Visibility visibility)
         {
             Settings.Share = visibility;
+            Settings.Agree();
             lastUpload.Clear();
             Map home = Settings.IsSharing ? SharedHome() : null;
             string shared = home == null ? null : Exporter.IdOf(home);
