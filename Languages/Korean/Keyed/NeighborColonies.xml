@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <NC_SaveMine>내 정착지 저장</NC_SaveMine>
+  <NC_OpenFolder>폴더 열기</NC_OpenFolder>
+  <NC_Refresh>새로고침</NC_Refresh>
+  <NC_Visit>구경하기</NC_Visit>
+  <NC_VisitDesc>이 정착지의 복사본을 구경합니다. 구경하는 동안 게임은 1배속으로 흐릅니다.</NC_VisitDesc>
+  <NC_WorldMap>월드맵</NC_WorldMap>
+  <NC_Leave>나가기</NC_Leave>
+  <NC_Visiting>구경 중: {0}</NC_Visiting>
+  <NC_TimeRuns>내 정착지의 시간도 1배속으로 흐릅니다.</NC_TimeRuns>
+  <NC_Saved>정착지를 저장했습니다: {0}</NC_Saved>
+  <NC_SaveFailed>정착지를 저장하지 못했습니다. 로그를 확인하세요.</NC_SaveFailed>
+  <NC_LoadFailed>정착지를 열지 못했습니다. 로그를 확인하세요.</NC_LoadFailed>
+  <NC_BadFile>읽을 수 없는 파일: {0}</NC_BadFile>
+  <NC_NeedHome>먼저 내 정착지 맵을 열어 주세요.</NC_NeedHome>
+  <NC_NoFiles>저장된 정착지가 없습니다. 지인에게 받은 .rwcolony 파일을 폴더에 넣으면 여기에 나타납니다.</NC_NoFiles>
+  <NC_Details>{0} · 정착민 {1}명 · 동물/메카 {2} · {3}x{4} · {5}</NC_Details>
+  <NC_Working>정착지를 불러오는 중...</NC_Working>
+
+  <NC_FromServer>온라인</NC_FromServer>
+  <NC_ServerBusy>서버와 통신하는 중...</NC_ServerBusy>
+  <NC_ServerChecked>{0}에 서버를 확인했습니다. 정착지 {1}개.</NC_ServerChecked>
+  <NC_ServerUnknownCodes>정착지를 찾지 못한 코드 {0}개. 새 코드는 1분쯤 걸릴 수 있습니다.</NC_ServerUnknownCodes>
+  <NC_ServerSkipped>{0}개는 건너뛰었습니다. 로그를 확인하세요.</NC_ServerSkipped>
+  <NC_ServerOwner>서버가 이 정착지를 거절했습니다. 다른 PC에서 올린 정착지이거나 업로드가 막힌 상태입니다.</NC_ServerOwner>
+  <NC_ServerFull>지금은 서버에 정착지를 더 올릴 수 없습니다.</NC_ServerFull>
+  <NC_ServerTooFast>요청이 너무 잦습니다. 1분 뒤에 다시 시도하세요.</NC_ServerTooFast>
+  <NC_ServerFailed>서버에 연결하지 못했습니다: {0}</NC_ServerFailed>
+
+  <NC_ShareUndecided>아직 정하지 않음</NC_ShareUndecided>
+  <NC_SharePublic>전체 공개</NC_SharePublic>
+  <NC_ShareUnlisted>일부 공개</NC_ShareUnlisted>
+  <NC_ShareOff>공유 안 함</NC_ShareOff>
+  <NC_SharePublicDesc>이 모드를 쓰는 모든 사람이 내 정착지를 볼 수 있습니다.</NC_SharePublicDesc>
+  <NC_ShareUnlistedDesc>내가 코드를 알려 준 사람만 볼 수 있습니다. 코드는 이웃 탭에서 복사합니다.</NC_ShareUnlistedDesc>
+  <NC_ShareOffDesc>아무것도 올리지 않습니다. 전에 공유한 정착지는 서버에서 내립니다.</NC_ShareOffDesc>
+  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬이 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
+  <NC_ShareTitle>내 정착지 공개 범위</NC_ShareTitle>
+  <NC_ShareButton>내 정착지: {0}</NC_ShareButton>
+  <NC_ShareNow>지금 공유</NC_ShareNow>
+  <NC_SharedPublic>{0}에 내 정착지를 전체 공개로 올렸습니다.</NC_SharedPublic>
+  <NC_SharedUnlisted>{0}에 내 정착지를 일부 공개로 올렸습니다.</NC_SharedUnlisted>
+  <NC_TakenDown>내 정착지를 서버에서 내렸습니다.</NC_TakenDown>
+  <NC_AskTitle>이웃 정착지</NC_AskTitle>
+  <NC_AskText>이제 월드맵에서 다른 사람의 정착지를 볼 수 있습니다. 내 정착지는 누구에게 보여 줄까요? 이웃 탭에서 언제든 바꿀 수 있습니다.</NC_AskText>
+  <NC_Receive>다른 사람의 전체 공개 정착지 보기</NC_Receive>
+  <NC_ReceiveDesc>끄면 코드나 파일로 추가한 정착지만 보입니다.</NC_ReceiveDesc>
+
+  <NC_CodeAdd>코드 추가</NC_CodeAdd>
+  <NC_CodeHint>정착지 코드</NC_CodeHint>
+  <NC_CodeTip>일부 공개 정착지의 코드를 여기에 붙여 넣으세요.</NC_CodeTip>
+  <NC_CodeCopy>내 코드 복사</NC_CodeCopy>
+  <NC_CodeCopied>코드를 복사했습니다. 코드를 아는 사람은 이 정착지를 볼 수 있습니다.</NC_CodeCopied>
+  <NC_CodeBad>정착지 코드가 아닙니다. 코드는 영문과 숫자 32자입니다.</NC_CodeBad>
+  <NC_CodeOwn>내 정착지의 코드입니다.</NC_CodeOwn>
+  <NC_CodeRemove>이 정착지를 목록에서 빼기</NC_CodeRemove>
+
+  <NC_Hide>차단</NC_Hide>
+  <NC_HideDesc>이 사람이 공유하는 정착지를 모두 숨깁니다.</NC_HideDesc>
+  <NC_Block>이 사람 차단하기</NC_Block>
+  <NC_BlockConfirm>"{0}"의 주인을 차단할까요?\n\n이 사람의 정착지가 모두 사라지고 다시 받지 않습니다. 상대방에게는 알리지 않으며, 모드 설정에서 풀 수 있습니다.\n\n모드 운영자에게 신고하려면 이 ID를 보내세요.\n{1}</NC_BlockConfirm>
+  <NC_Blocked>차단한 사람 ({0}명)</NC_Blocked>
+  <NC_BlockedNone>차단한 사람이 없습니다.</NC_BlockedNone>
+  <NC_Unblock>차단 풀기: {0}</NC_Unblock>
+</LanguageData>

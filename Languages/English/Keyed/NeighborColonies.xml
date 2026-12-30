@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <NC_SaveMine>Save my colony</NC_SaveMine>
+  <NC_OpenFolder>Open folder</NC_OpenFolder>
+  <NC_Refresh>Refresh</NC_Refresh>
+  <NC_Visit>Visit</NC_Visit>
+  <NC_VisitDesc>Look around a copy of this colony. The game runs at normal speed meanwhile.</NC_VisitDesc>
+  <NC_WorldMap>World map</NC_WorldMap>
+  <NC_Leave>Leave</NC_Leave>
+  <NC_Visiting>Visiting: {0}</NC_Visiting>
+  <NC_TimeRuns>Your own colony keeps running at normal speed.</NC_TimeRuns>
+  <NC_Saved>Colony saved: {0}</NC_Saved>
+  <NC_SaveFailed>Could not save the colony. See the log for details.</NC_SaveFailed>
+  <NC_LoadFailed>Could not open this colony. See the log for details.</NC_LoadFailed>
+  <NC_BadFile>Unreadable file: {0}</NC_BadFile>
+  <NC_NeedHome>Open one of your own colony maps first.</NC_NeedHome>
+  <NC_NoFiles>No saved colonies yet. Put .rwcolony files from friends in the folder to see them here.</NC_NoFiles>
+  <NC_Details>{0} · {1} people · {2} animals/mechs · {3}x{4} · {5}</NC_Details>
+  <NC_Working>Building the colony...</NC_Working>
+
+  <NC_FromServer>online</NC_FromServer>
+  <NC_ServerBusy>Talking to the server...</NC_ServerBusy>
+  <NC_ServerChecked>Checked the server at {0}. Colonies: {1}.</NC_ServerChecked>
+  <NC_ServerUnknownCodes>Codes without a colony: {0}. New ones can take a minute.</NC_ServerUnknownCodes>
+  <NC_ServerSkipped>Skipped: {0}. See the log for details.</NC_ServerSkipped>
+  <NC_ServerOwner>The server refused this colony. It was uploaded from another installation, or your uploads are blocked.</NC_ServerOwner>
+  <NC_ServerFull>The server has no room for another colony right now.</NC_ServerFull>
+  <NC_ServerTooFast>Too many requests. Try again in a minute.</NC_ServerTooFast>
+  <NC_ServerFailed>Could not reach the server: {0}</NC_ServerFailed>
+
+  <NC_ShareUndecided>not chosen yet</NC_ShareUndecided>
+  <NC_SharePublic>Public</NC_SharePublic>
+  <NC_ShareUnlisted>Unlisted</NC_ShareUnlisted>
+  <NC_ShareOff>Not shared</NC_ShareOff>
+  <NC_SharePublicDesc>Everyone who uses this mod can see your colonies.</NC_SharePublicDesc>
+  <NC_ShareUnlistedDesc>Only people you give the code to can see your colonies. Copy the code in the neighbors tab.</NC_ShareUnlistedDesc>
+  <NC_ShareOffDesc>Nothing is uploaded. Colonies you shared before are removed from the server.</NC_ShareOffDesc>
+  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, and their looks, traits and skills. Only vanilla and DLC content is included. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
+  <NC_ShareTitle>Who can see my colonies</NC_ShareTitle>
+  <NC_ShareButton>My colonies: {0}</NC_ShareButton>
+  <NC_ShareNow>Share now</NC_ShareNow>
+  <NC_SharedPublic>Shared your colony publicly at {0}.</NC_SharedPublic>
+  <NC_SharedUnlisted>Shared your colony as unlisted at {0}.</NC_SharedUnlisted>
+  <NC_TakenDown>Removed your colonies from the server.</NC_TakenDown>
+  <NC_AskTitle>Neighbor Colonies</NC_AskTitle>
+  <NC_AskText>You can now see other players' colonies on the world map. Who may see yours? You can change this at any time in the neighbors tab.</NC_AskText>
+  <NC_Receive>Show public colonies of other players</NC_Receive>
+  <NC_ReceiveDesc>Turn this off to see only colonies you added by code or file.</NC_ReceiveDesc>
+
+  <NC_CodeAdd>Add code</NC_CodeAdd>
+  <NC_CodeHint>Colony code</NC_CodeHint>
+  <NC_CodeTip>Paste the code of an unlisted colony here.</NC_CodeTip>
+  <NC_CodeCopy>Copy my code</NC_CodeCopy>
+  <NC_CodeCopied>Copied the code. Whoever has it can see this colony.</NC_CodeCopied>
+  <NC_CodeBad>This is not a colony code. A code has 32 letters and digits.</NC_CodeBad>
+  <NC_CodeOwn>This is the code of your own colony.</NC_CodeOwn>
+  <NC_CodeRemove>Remove this colony from my list</NC_CodeRemove>
+
+  <NC_Hide>Block</NC_Hide>
+  <NC_HideDesc>Hide everything this person shares.</NC_HideDesc>
+  <NC_Block>Block this person</NC_Block>
+  <NC_BlockConfirm>Block the owner of "{0}"?\n\nAll of their colonies disappear and are not downloaded again. They are not told. You can undo this in the mod's settings.\n\nTo report them to the mod's operator, send this id:\n{1}</NC_BlockConfirm>
+  <NC_Blocked>Blocked people ({0})</NC_Blocked>
+  <NC_BlockedNone>You have not blocked anyone.</NC_BlockedNone>
+  <NC_Unblock>Unblock: {0}</NC_Unblock>
+</LanguageData>

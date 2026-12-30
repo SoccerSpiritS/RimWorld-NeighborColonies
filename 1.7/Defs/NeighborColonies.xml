@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <MainButtonDef>
+    <defName>NC_Neighbors</defName>
+    <label>neighbors</label>
+    <description>Save a snapshot of your colony, or look around someone else's.</description>
+    <tabWindowClass>NeighborColonies.MainTabWindow_Neighbors</tabWindowClass>
+    <order>75</order>
+  </MainButtonDef>
+
+  <!-- Not saved: the world map is filled from the colony files each time a game is loaded. -->
+  <WorldObjectDef>
+    <defName>NC_NeighborSettlement</defName>
+    <label>neighbor colony</label>
+    <description>A colony shared by someone you know. You can look around, but not trade with or attack it.</description>
+    <worldObjectClass>NeighborColonies.NeighborSettlement</worldObjectClass>
+    <saved>false</saved>
+    <canHaveFaction>false</canHaveFaction>
+    <canHaveMap>false</canHaveMap>
+    <validLaunchTarget>false</validLaunchTarget>
+    <neverMultiSelect>true</neverMultiSelect>
+    <texture>World/WorldObjects/DefaultSettlement</texture>
+    <expandingIcon>true</expandingIcon>
+    <expandingIconTexture>World/WorldObjects/Expanding/Town</expandingIconTexture>
+    <expandingIconColor>(0.35, 0.9, 0.8)</expandingIconColor>
+    <expandingIconPriority>9</expandingIconPriority>
+  </WorldObjectDef>
+
+  <!-- The visiting map has no world tile. A biome with wild plants would make the game look up that tile's
+       temperature and crash, so visits always use this empty biome, whatever biome the colony is in. -->
+  <BiomeDef>
+    <defName>NC_Visit</defName>
+    <label>neighbor colony</label>
+    <description>A copy of someone else's colony.</description>
+    <generatesNaturally>false</generatesNaturally>
+    <animalDensity>0</animalDensity>
+    <plantDensity>0</plantDensity>
+    <wildAnimalsCanWanderInto>false</wildAnimalsCanWanderInto>
+    <baseWeatherCommonalities>
+      <Clear>1</Clear>
+    </baseWeatherCommonalities>
+  </BiomeDef>
+
+  <MapGeneratorDef>
+    <defName>NC_SnapshotMap</defName>
+    <label>neighbor colony</label>
+    <ignoreAreaRevealedLetter>true</ignoreAreaRevealedLetter>
+    <disableCallAid>true</disableCallAid>
+    <customMapComponents>
+      <li>NeighborColonies.StrollComponent</li>
+    </customMapComponents>
+    <pocketMapProperties>
+      <biome>NC_Visit</biome>
+      <temperature>21</temperature>
+    </pocketMapProperties>
+    <genSteps>
+      <li>NC_BuildSnapshot</li>
+    </genSteps>
+  </MapGeneratorDef>
+
+  <GenStepDef>
+    <defName>NC_BuildSnapshot</defName>
+    <order>10</order>
+    <genStep Class="NeighborColonies.GenStep_BuildSnapshot" />
+  </GenStepDef>
+
+</Defs>

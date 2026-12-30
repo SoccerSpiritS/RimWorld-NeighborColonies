@@ -1,0 +1,16 @@
+{
+  "name": "neighbor-colonies",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Names in URLs are random ids, but there is no reason to keep request logs at all.
+  "observability": { "enabled": false },
+  "kv_namespaces": [
+    // For a server of your own, use the id printed by: npx wrangler kv namespace create COLONIES
+    { "binding": "COLONIES", "id": "0d12918293174bc5bb71fa502c5e25e3" }
+  ],
+  // Uploads and deletions per minute and address. One player needs one or two in half an hour.
+  "ratelimits": [
+    { "name": "WRITES", "namespace_id": "8701", "simple": { "limit": 20, "period": 60 } }
+  ]
+  // BANNED is an optional secret (npx wrangler secret put BANNED): author ids that may not upload, separated by commas.
+}
