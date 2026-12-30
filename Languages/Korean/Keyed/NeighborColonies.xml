@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <NC_SaveMine>내 정착지 저장</NC_SaveMine>
+  <NC_SaveMine>파일로 내보내기</NC_SaveMine>
+  <NC_SaveMineDesc>내 정착지를 파일로 만들어 직접 보낼 때 씁니다. 서버에는 올라가지 않습니다.</NC_SaveMineDesc>
   <NC_OpenFolder>폴더 열기</NC_OpenFolder>
   <NC_Refresh>새로고침</NC_Refresh>
   <NC_Visit>구경하기</NC_Visit>
@@ -9,12 +10,12 @@
   <NC_Leave>나가기</NC_Leave>
   <NC_Visiting>구경 중: {0}</NC_Visiting>
   <NC_TimeRuns>내 정착지의 시간도 1배속으로 흐릅니다.</NC_TimeRuns>
-  <NC_Saved>정착지를 저장했습니다: {0}</NC_Saved>
+  <NC_Saved>내 정착지를 파일로 내보냈습니다. 서버에는 올라가지 않습니다: {0}</NC_Saved>
   <NC_SaveFailed>정착지를 저장하지 못했습니다. 로그를 확인하세요.</NC_SaveFailed>
   <NC_LoadFailed>정착지를 열지 못했습니다. 로그를 확인하세요.</NC_LoadFailed>
   <NC_BadFile>읽을 수 없는 파일: {0}</NC_BadFile>
   <NC_NeedHome>먼저 내 정착지 맵을 열어 주세요.</NC_NeedHome>
-  <NC_NoFiles>저장된 정착지가 없습니다. 지인에게 받은 .rwcolony 파일을 폴더에 넣으면 여기에 나타납니다.</NC_NoFiles>
+  <NC_NoFiles>아직 이웃 정착지가 없습니다. 전체 공개 정착지는 저절로 나타나고, 받은 .rwcolony 파일은 폴더에 넣으면 나타납니다.</NC_NoFiles>
   <NC_Details>{0} · 정착민 {1}명 · 동물/메카 {2} · {3}x{4} · {5}</NC_Details>
   <NC_Working>정착지를 불러오는 중...</NC_Working>
 
@@ -38,9 +39,17 @@
   <NC_SharePublicDesc>이 모드를 쓰는 모든 사람이 내 정착지를 볼 수 있습니다.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>내가 코드를 알려 준 사람만 볼 수 있습니다. 코드는 이웃 탭에서 복사합니다.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>아무것도 올리지 않습니다. 전에 공유한 정착지는 서버에서 내립니다.</NC_ShareOffDesc>
-  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬이 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
+  <NC_ShareContent>맵, 세력·정착지·정착민 이름, 정착민의 외형·특성·스킬이 공유됩니다. 바닐라와 DLC 내용만 담깁니다. 한 사람당 정착지 하나만 공유되며, 다른 정착지를 올리면 전에 올린 것은 내려갑니다. 게임을 불러오거나 저장할 때 최소 30분 간격으로 올라가고, 60일 동안 갱신이 없으면 지워집니다.</NC_ShareContent>
   <NC_ShareTitle>내 정착지 공개 범위</NC_ShareTitle>
-  <NC_ShareButton>내 정착지: {0}</NC_ShareButton>
+  <NC_ShareButton>공개 범위: {0}</NC_ShareButton>
+  <NC_Own>(내 정착지)</NC_Own>
+  <NC_OwnOnline>서버에 올라가 있음: {0} · {1}에 갱신</NC_OwnOnline>
+  <NC_OwnChanging>{0}(으)로 아직 바뀌지 않음</NC_OwnChanging>
+  <NC_OwnWaiting>아직 서버에 없음. 저장하면 {0}로 올라갑니다</NC_OwnWaiting>
+  <NC_OwnOther>공유하지 않음. 한 사람당 정착지 하나만 공유합니다</NC_OwnOther>
+  <NC_OwnChoose>이 정착지로 공유</NC_OwnChoose>
+  <NC_OwnRemoving>서버에서 내리는 중. 안 되면 다음에 저장할 때 다시 시도합니다</NC_OwnRemoving>
+  <NC_OwnOffline>서버에 없음. 다른 사람에게 보이지 않습니다</NC_OwnOffline>
   <NC_ShareNow>지금 공유</NC_ShareNow>
   <NC_SharedPublic>{0}에 내 정착지를 전체 공개로 올렸습니다.</NC_SharedPublic>
   <NC_SharedUnlisted>{0}에 내 정착지를 일부 공개로 올렸습니다.</NC_SharedUnlisted>

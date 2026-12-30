@@ -19,10 +19,13 @@ namespace NeighborColonies
             string id = snapshot.World.Substring(0, 8) + "-" + map.uniqueID;
             string path = Path.Combine(SnapshotFiles.Folder, name + " " + id + SnapshotFiles.Extension);
             SnapshotFiles.Write(snapshot, path);
+            NeighborMod.Settings.RememberWorld(snapshot.World);
             return path;
         }
 
         public static string IdOf(Map map) => NeighborWorldComponent.Instance.Id + "-" + map.uniqueID;
+
+        public static string ColonyName(Map map) => (map.Parent as Settlement)?.Name ?? map.Parent?.LabelCap ?? "?";
 
         public static Snapshot Capture(Map map)
         {
@@ -34,7 +37,7 @@ namespace NeighborColonies
             {
                 Id = IdOf(map),
                 World = world,
-                Colony = (map.Parent as Settlement)?.Name ?? map.Parent?.LabelCap ?? "?",
+                Colony = ColonyName(map),
                 Faction = Faction.OfPlayer.Name,
                 GameVersion = VersionControl.CurrentVersionString,
                 SavedAt = DateTime.UtcNow,

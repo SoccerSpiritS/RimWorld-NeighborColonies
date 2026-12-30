@@ -155,23 +155,41 @@ test("enforces the size limit, also without a length header", async () => {
   assert.equal(await status("/colonies/size-3"), 404);
 });
 
-test("one author can store 20 colonies, everyone together 500, and the newest 100 are listed", async () => {
+test("everyone has one colony, and a new one takes the place of the old one", async () => {
+  const mine = newKey(), other = newKey();
+  await put("other-1", other);
+  const reachable = async () => {
+    const found = [];
+    for (const id of ["one-a", "one-b", "one-c"]) {
+      if ((await status("/colonies/" + id)) === 200) found.push("public " + id);
+      if ((await status("/shared/" + codeOf(mine, id))) === 200) found.push("unlisted " + id);
+    }
+    return found;
+  };
+  for (const [id, visibility] of [["one-a", "public"], ["one-b", "public"], ["one-a", "unlisted"], ["one-c", "unlisted"], ["one-c", "unlisted"], ["one-b", "public"]]) {
+    assert.equal((await put(id, mine, visibility)).status, 200);
+    assert.deepEqual(await reachable(), [visibility + " " + id]);
+  }
+  assert.equal((await listed()).filter((c) => c.author === authorOf(mine)).length, 1);
+  assert.equal(await status("/colonies/other-1"), 200, "others keep theirs");
+  await del("one-b", mine);
+  assert.deepEqual(await reachable(), []);
+  assert.equal((await put("one-c", mine)).status, 200);
+});
+
+test("the server stores 500 colonies and lists the newest 100", async () => {
   const mine = newKey();
-  for (let i = 0; i < 20; i++) assert.equal((await put("mine-" + i, mine)).status, 200);
-  assert.equal((await put("mine-20", mine)).status, 409);
-  assert.equal((await put("mine-19", mine, "public", gzipSync("update"))).status, 200);
-  assert.equal((await put("other-1", newKey())).status, 200);
+  assert.equal((await put("mine-1", mine)).status, 200);
 
   let full = false;
   for (let count = 0; !full; count += 10) {
     assert.ok(count < 520, "the server never reported to be full");
-    const owner = newKey();
-    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => put(`many-${count + i}`, owner)));
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => put(`many-${count + i}`, newKey())));
     full = results.some((r) => r.status === 409);
   }
   assert.equal((await put("one-more", newKey())).status, 409);
-  assert.equal((await put("mine-3", mine, "public", gzipSync("newest"))).status, 200);
+  assert.equal((await put("mine-2", mine, "public", gzipSync("newest"))).status, 200, "replacing works even if the server is full");
   const all = await listed();
   assert.equal(all.length, 100);
-  assert.equal(all[0].id, "mine-3");
+  assert.equal(all[0].id, "mine-2");
 });

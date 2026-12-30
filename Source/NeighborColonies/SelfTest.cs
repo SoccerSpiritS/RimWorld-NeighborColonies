@@ -120,6 +120,16 @@ namespace NeighborColonies
                     Check(named.Label == "friend x new {0} home" && Names.With("NC_Visiting", named.Label).EndsWith(named.Label),
                         "names are shown as they are: " + named.Label);
                     Check(neighbors.Select(n => n.Tile).Distinct().Count() == neighbors.Count, "neighbors stand on different tiles");
+                    Snapshot otherSave = SnapshotFiles.Read(live.Path);
+                    otherSave.Id = "other-save-1";
+                    otherSave.World = "otherworld";
+                    string otherPath = Path.Combine(SnapshotFiles.Folder, "other" + SnapshotFiles.Extension);
+                    SnapshotFiles.Write(otherSave, otherPath);
+                    Check(NeighborFiles.All().Any(n => n.Id == "other-save-1"), "a file from someone else is listed");
+                    NeighborMod.Settings.RememberWorld("otherworld");
+                    Check(NeighborFiles.All().All(n => n.Id != "other-save-1" && n.World != original.World), "exported files of own colonies are not listed, from this save or another");
+                    File.Delete(otherPath);
+                    Check(!Sharing.Homes().Any(h => { Sharing.StateOf(Exporter.IdOf(h), out bool online); return online; }), "an exported colony does not look uploaded");
                     CheckDistances(5, "by default");
                     var before5 = Tiles();
                     NeighborWorldComponent.Instance.Sync();

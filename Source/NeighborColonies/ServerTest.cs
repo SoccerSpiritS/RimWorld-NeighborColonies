@@ -24,7 +24,14 @@ namespace NeighborColonies
         private static Uri server;
         private static int tries, files;
         private static Snapshot changing;
-        private static bool menuOpen;
+        private static bool menuOpen, swapped, asked;
+        private static Map second;
+        private static Snapshot Copy(string id)
+        {
+            Snapshot copy = Exporter.Capture(Find.Maps.First(m => m.IsPlayerHome));
+            copy.Id = id;
+            return copy;
+        }
         private static DateTime keptAt;
 
         /// <summary>Set when a step has to be repeated, because the real server shows changes only after a while.</summary>
@@ -54,6 +61,12 @@ namespace NeighborColonies
             if (tries > 0) say("waited " + tries + " times");
             tries = 0;
             return false;
+        }
+
+        private static void CheckState(bool wanted, Visibility visibility, Action<bool, string> check)
+        {
+            string state = Sharing.StateOf(ownId, out bool online);
+            check(online == wanted && (!wanted || state.Contains(NeighborMod.Label(visibility))), "the player is told: " + state);
         }
 
         private static void ComeAndGo(Action<bool, string> check, Action<string> say)
@@ -185,18 +198,40 @@ namespace NeighborColonies
                     Fetch();
                     if (WaitFor(Own() != null, false, say)) return true;
                     firstUpload = Own()?.UpdatedAt;
+                    CheckState(true, Visibility.Public, check);
                     check(firstUpload != null && !Works(ownCode), "choosing public uploads the colony, status: " + Sharing.Status);
                     check(Shown(ownId) == null, "own colony is not a neighbor");
                     GameDataSaveLoader.SaveGame("nctest-server");
+                    Settings.Uploaded.Add("another-save-0");
+                    Snapshot another = Copy("another-save-0");
+                    Do(() => SharingClient.Upload(Settings.OwnerKey, another, false));
                     return true;
                 case 4:
                     Fetch();
+                    if (!swapped)
+                    {
+                        // The same player uploads from another save: that one replaces the first.
+                        if (WaitFor(Own() == null && listed.Any(c => c.Id == "another-save-0"), false, say)) return true;
+                        check(Own() == null && listed.Count(c => c.Author == SharingClient.AuthorOf(Settings.OwnerKey)) == 1, "another colony of the same player takes the place of the first");
+                        swapped = true;
+                        Again = true;
+                        Sharing.ShareHome(true);
+                        return true;
+                    }
+                    if (WaitFor(Own() != null && listed.All(c => c.Id != "another-save-0"), false, say)) return true;
+                    check(Own() != null && listed.All(c => c.Id != "another-save-0") && Settings.Uploaded.Count == 1, "and the other way round, with nothing left behind");
+                    firstUpload = Own()?.UpdatedAt;
+                    Sharing.GameLoadedOrSaved();
+                    Again = !asked;
+                    asked = true;
+                    if (Again) return true;
                     check(Own()?.UpdatedAt == firstUpload, "saving right away does not upload again");
                     Sharing.SetVisibility(Visibility.Unlisted);
                     return true;
                 case 5:
                     Fetch();
                     if (WaitFor(Own() == null && Works(ownCode), false, say)) return true;
+                    CheckState(true, Visibility.Unlisted, check);
                     check(Own() == null && Works(ownCode), "choosing unlisted removes it from the list and opens its code");
                     check(Sharing.AddCode(ownCode) != null, "the own code is refused with a message");
                     Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
@@ -266,6 +301,7 @@ namespace NeighborColonies
                     Sharing.SetVisibility(Visibility.Off);
                     return true;
                 case 17:
+                    CheckState(true, Visibility.Unlisted, check);
                     check(Settings.TakeDown.Contains(ownId), "a failed removal is remembered");
                     SharingClient.Server = server;
                     Do(() => SharingClient.Delete(publicKey, PublicId));
@@ -276,6 +312,7 @@ namespace NeighborColonies
                     Fetch();
                     if (WaitFor(Own() == null && !Works(ownCode) && listed.All(c => c.Id != PublicId) && Shown(PublicId) == null, true, say)) return true;
                     check(NeighborFiles.All().Count(n => n.Kept) == 1, "a kept colony outlives the one on the server");
+                    CheckState(false, Visibility.Off, check);
                     check(Settings.TakeDown.Count == 0 && Settings.Uploaded.Count == 0 && !Works(ownCode), "the removal is repeated with the next save");
                     check(Shown(PublicId) == null, "a colony removed from the server disappears");
                     say("left on the server: " + listed.Count);
@@ -318,6 +355,39 @@ namespace NeighborColonies
                     foreach (NeighborInfo old in NeighborFiles.All().Where(n => n.Kept)) Favorites.Delete(old);
                     check(NeighborFiles.All().All(n => !n.Kept), "a kept colony can be deleted");
                     Settings.Receive = true;
+                    Sharing.SetVisibility(Visibility.Public);
+                    Map first = Find.Maps.First(m => m.IsPlayerHome);
+                    var surface = Find.WorldGrid.Surface;
+                    var tile = Enumerable.Range(0, surface.TilesCount).Select(i => new RimWorld.Planet.PlanetTile(i, surface))
+                        .First(i => Find.WorldGrid.ApproxDistanceInTiles(i, first.Tile) > 8f && RimWorld.Planet.TileFinder.IsValidTileForNewSettlement(i));
+                    RimWorld.Planet.SettleUtility.AddNewHome(tile, Faction.OfPlayer);
+                    LongEventHandler.QueueLongEvent(() => second = GetOrGenerateMapUtility.GetOrGenerateMap(tile, new IntVec3(100, 1, 100), null), "NC_Working", false, null);
+                    return true;
+                case 26:
+                    Fetch();
+                    if (WaitFor(Own() != null, false, say)) return true;
+                    check(Sharing.SharedHome() == Find.Maps.First(m => m.IsPlayerHome), "with two colonies, the one that is online stays the shared one");
+                    say(Sharing.StateOf(Exporter.IdOf(second), out _));
+                    Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
+                    return true;
+                case 27:
+                    Picture("shotB-two.png");
+                    return true;
+                case 28:
+                    Sharing.Choose(second);
+                    return true;
+                case 29:
+                    Fetch();
+                    if (WaitFor(Own() == null && listed.Any(c => c.Id == Exporter.IdOf(second)), false, say)) return true;
+                    Sharing.StateOf(ownId, out bool firstOnline);
+                    Sharing.StateOf(Exporter.IdOf(second), out bool secondOnline);
+                    check(!firstOnline && secondOnline && Settings.Uploaded.Count == 1, "the player can pick the other one, which replaces the first");
+                    Sharing.SetVisibility(Visibility.Off);
+                    return true;
+                case 30:
+                    Fetch();
+                    if (WaitFor(listed.Count == 0, false, say)) return true;
+                    check(Settings.Uploaded.Count == 0 && Settings.Online.Count == 0, "nothing is left on the server");
                     return false;
             }
             return false;

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <NC_SaveMine>Save my colony</NC_SaveMine>
+  <NC_SaveMine>Export as file</NC_SaveMine>
+  <NC_SaveMineDesc>Makes a file of your colony to send to someone yourself. Nothing is uploaded.</NC_SaveMineDesc>
   <NC_OpenFolder>Open folder</NC_OpenFolder>
   <NC_Refresh>Refresh</NC_Refresh>
   <NC_Visit>Visit</NC_Visit>
@@ -9,12 +10,12 @@
   <NC_Leave>Leave</NC_Leave>
   <NC_Visiting>Visiting: {0}</NC_Visiting>
   <NC_TimeRuns>Your own colony keeps running at normal speed.</NC_TimeRuns>
-  <NC_Saved>Colony saved: {0}</NC_Saved>
+  <NC_Saved>Exported your colony as a file. Nothing was uploaded: {0}</NC_Saved>
   <NC_SaveFailed>Could not save the colony. See the log for details.</NC_SaveFailed>
   <NC_LoadFailed>Could not open this colony. See the log for details.</NC_LoadFailed>
   <NC_BadFile>Unreadable file: {0}</NC_BadFile>
   <NC_NeedHome>Open one of your own colony maps first.</NC_NeedHome>
-  <NC_NoFiles>No saved colonies yet. Put .rwcolony files from friends in the folder to see them here.</NC_NoFiles>
+  <NC_NoFiles>No neighbors yet. Public colonies appear by themselves, .rwcolony files appear when you put them in the folder.</NC_NoFiles>
   <NC_Details>{0} · {1} people · {2} animals/mechs · {3}x{4} · {5}</NC_Details>
   <NC_Working>Building the colony...</NC_Working>
 
@@ -38,9 +39,17 @@
   <NC_SharePublicDesc>Everyone who uses this mod can see your colonies.</NC_SharePublicDesc>
   <NC_ShareUnlistedDesc>Only people you give the code to can see your colonies. Copy the code in the neighbors tab.</NC_ShareUnlistedDesc>
   <NC_ShareOffDesc>Nothing is uploaded. Colonies you shared before are removed from the server.</NC_ShareOffDesc>
-  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, and their looks, traits and skills. Only vanilla and DLC content is included. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
+  <NC_ShareContent>Shared are the map, the names of your faction, colony and colonists, and their looks, traits and skills. Only vanilla and DLC content is included. Everyone shares one colony, and another one takes its place. Colonies are uploaded when you load or save a game, at most every 30 minutes, and removed after 60 days without an update.</NC_ShareContent>
   <NC_ShareTitle>Who can see my colonies</NC_ShareTitle>
-  <NC_ShareButton>My colonies: {0}</NC_ShareButton>
+  <NC_ShareButton>Visibility: {0}</NC_ShareButton>
+  <NC_Own>(My colony)</NC_Own>
+  <NC_OwnOnline>On the server: {0} · updated {1}</NC_OwnOnline>
+  <NC_OwnChanging>not changed to {0} yet</NC_OwnChanging>
+  <NC_OwnWaiting>Not on the server yet. Uploaded as {0} when you save</NC_OwnWaiting>
+  <NC_OwnOther>Not shared. Everyone shares one colony</NC_OwnOther>
+  <NC_OwnChoose>Share this one</NC_OwnChoose>
+  <NC_OwnRemoving>Being removed from the server. If that fails, the next save tries again</NC_OwnRemoving>
+  <NC_OwnOffline>Not on the server. Nobody else can see it</NC_OwnOffline>
   <NC_ShareNow>Share now</NC_ShareNow>
   <NC_SharedPublic>Shared your colony publicly at {0}.</NC_SharedPublic>
   <NC_SharedUnlisted>Shared your colony as unlisted at {0}.</NC_SharedUnlisted>

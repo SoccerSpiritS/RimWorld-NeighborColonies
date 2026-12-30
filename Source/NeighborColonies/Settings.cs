@@ -63,6 +63,12 @@ namespace NeighborColonies
         private string ownerKey = "";
         /// <summary>Everything we uploaded and have not taken down.</summary>
         public List<string> Uploaded = new List<string>();
+        /// <summary>The colony the player picked for sharing, if there are several.</summary>
+        public string Chosen;
+        /// <summary>What the server has confirmed: visibility and time for each uploaded colony.</summary>
+        public Dictionary<string, string> Online = new Dictionary<string, string>();
+        /// <summary>Game worlds of which the player has saved colony files.</summary>
+        private List<string> ownWorlds = new List<string>();
         /// <summary>What still has to be taken down, for example because the server could not be reached.</summary>
         public List<string> TakeDown = new List<string>();
         /// <summary>Codes of unlisted colonies that friends gave us.</summary>
@@ -83,6 +89,15 @@ namespace NeighborColonies
                 }
                 return ownerKey;
             }
+        }
+
+        public bool IsOwnWorld(string world) => world != null && ownWorlds.Contains(world);
+
+        public void RememberWorld(string world)
+        {
+            if (IsOwnWorld(world)) return;
+            ownWorlds.Add(world);
+            Write();
         }
 
         public bool IsBlocked(string author) => author != null && Blocked.Any(b => b.Author == author);
@@ -106,6 +121,11 @@ namespace NeighborColonies
             MinDistance = Mathf.Clamp(MinDistance, 1, MaxMinDistance);
             Scribe_Values.Look(ref ownerKey, "ownerKey", "");
             Scribe_Collections.Look(ref Uploaded, "uploaded", LookMode.Value);
+            Scribe_Values.Look(ref Chosen, "chosen");
+            Scribe_Collections.Look(ref Online, "online", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref ownWorlds, "ownWorlds", LookMode.Value);
+            if (Online == null) Online = new Dictionary<string, string>();
+            if (ownWorlds == null) ownWorlds = new List<string>();
             Scribe_Collections.Look(ref TakeDown, "takeDown", LookMode.Value);
             Scribe_Collections.Look(ref Codes, "codes", LookMode.Value);
             Scribe_Collections.Look(ref Blocked, "blocked", LookMode.Deep);

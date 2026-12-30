@@ -2,12 +2,13 @@
 //
 // Keys:  p/<colony id>  public, listed
 //        u/<code>       unlisted, only reachable with its code
+//        a/<author>     key of the one colony this author has
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_LISTED = 100;
 const MAX_STORED = 500;
-const MAX_PER_AUTHOR = 20;
 const KEEP_SECONDS = 60 * 24 * 60 * 60;
+const REFRESH_POINTER = 30 * 24 * 60 * 60 * 1000;
 const ID = /^[a-z0-9-]{1,100}$/;
 const CODE = /^[0-9a-f]{32}$/;
 const OWNER_KEY = /^[0-9a-f]{64}$/;
@@ -78,7 +79,10 @@ async function list(env) {
     updatedAt: metadata.updatedAt,
   }));
   colonies.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-  return Response.json({ colonies: colonies.slice(0, MAX_LISTED) }, { headers: { "Cache-Control": "no-store" } });
+  // One colony per person, even if an older one has not been cleaned up yet.
+  const seen = new Set();
+  const newest = colonies.filter(({ author }) => !seen.has(author) && seen.add(author));
+  return Response.json({ colonies: newest.slice(0, MAX_LISTED) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 async function entries(env, prefix) {
@@ -118,14 +122,24 @@ async function upload(request, env, owner, publicKey, unlistedKey) {
   const body = await readBody(request);
   if (!body) return problem(413, "Colony is too large");
   if (body.length < 20 || body[0] !== 0x1f || body[1] !== 0x8b) return problem(400, "Not a colony file");
+  // A new colony takes the place of the one this author had before.
+  const replaced = new Set([other]);
   if (!(await stored(env, target)).exists) {
     const all = await entries(env, target.slice(0, 2));
-    if (all.length >= MAX_STORED) return problem(409, "The server is full");
-    if (all.filter((entry) => entry.metadata.author === owner.author).length >= MAX_PER_AUTHOR) return problem(409, "Too many colonies");
+    const mine = all.filter((entry) => entry.metadata.author === owner.author);
+    if (!mine.length && all.length >= MAX_STORED) return problem(409, "The server is full");
+    for (const entry of mine) replaced.add(entry.name);
   }
+  const pointer = "a/" + owner.author;
+  const { value: previous, metadata: pointed } = await env.COLONIES.getWithMetadata(pointer, "text");
+  if (previous) replaced.add(previous);
+  replaced.delete(target);
 
   // First, so that a colony that is no longer public cannot stay listed if something fails after this.
-  await env.COLONIES.delete(other);
+  await Promise.all([...replaced].map((key) => env.COLONIES.delete(key)));
+  if (previous !== target || !(Date.now() - pointed?.at < REFRESH_POINTER)) {
+    await env.COLONIES.put(pointer, target, { metadata: { at: Date.now() }, expirationTtl: KEEP_SECONDS });
+  }
   const saved = { owner: owner.hash, author: owner.author, size: body.length, hash: await sha256(body), updatedAt: new Date().toISOString() };
   await env.COLONIES.put(target, body, { metadata: saved, expirationTtl: KEEP_SECONDS });
   return Response.json({ hash: saved.hash, updatedAt: saved.updatedAt });

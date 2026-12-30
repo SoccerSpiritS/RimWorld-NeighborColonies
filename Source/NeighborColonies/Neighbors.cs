@@ -29,6 +29,7 @@ namespace NeighborColonies
         public bool Readable;
         /// <summary>Kept by the player as it was. Never changes and is not on the world map.</summary>
         public bool Kept;
+        public bool Own;
 
         public bool Favorite => Kept || NeighborMod.Settings.IsFollowed(Author);
         /// <summary>Followed people are always there, and so is what the player added, unless the settings say otherwise.</summary>
@@ -48,7 +49,9 @@ namespace NeighborColonies
     public static class Names
     {
         /// <summary>The names the owner gave, one after the other.</summary>
-        public static string Title(Snapshot s) => OneLine(s.Faction) + " " + OneLine(s.Colony);
+        public static string Title(Snapshot s) => Title(s.Faction, s.Colony);
+        public static string Title(string faction, string colony) => OneLine(faction) + " " + OneLine(colony);
+        public static string Own(string title) => "NC_Own".Translate() + " " + title;
 
         /// <summary>Puts names into a text as they are. Translate with arguments would change their first letter.</summary>
         public static string With(string key, params string[] names) =>
@@ -94,6 +97,15 @@ namespace NeighborColonies
                 cache[k.File.FullName] = k;
             }
             List<NeighborInfo> all = files.Select(k => cache[k.File.FullName].Info).OrderByDescending(i => i.SavedAt).ToList();
+            // Files of the player's own colonies are for sending to others. In the list they would look like something online.
+            if (Current.ProgramState == ProgramState.Playing && all.Any(i => i.World == NeighborWorldComponent.Instance.Id))
+                NeighborMod.Settings.RememberWorld(NeighborWorldComponent.Instance.Id);
+            all.RemoveAll(i => i.Readable && !i.Kept && NeighborMod.Settings.IsOwnWorld(i.World));
+            foreach (NeighborInfo i in all.Where(i => i.Kept && !i.Own && NeighborMod.Settings.IsOwnWorld(i.World)))
+            {
+                i.Own = true;
+                i.Title = Names.Own(i.Title);
+            }
             return all.GroupBy(i => i.Readable && !i.Kept ? i.Id : i.Path).Select(g => g.First()).OrderByDescending(i => i.Favorite).ToList();
         }
 

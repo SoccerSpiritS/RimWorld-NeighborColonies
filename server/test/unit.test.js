@@ -29,6 +29,14 @@ test("an upload without a length header is cut off at the limit", async () => {
   assert.ok(sent < 10, "stopped reading early, after " + sent + " MB");
 });
 
+test("the list shows one colony per author, even if an old one is still stored", async () => {
+  const entry = (name, author, updatedAt) => ({ name, metadata: { author, updatedAt, owner: "x", size: 1, hash: "h" } });
+  const keys = [entry("p/old", "one", "2026-01-01"), entry("p/new", "one", "2026-01-03"), entry("p/two", "two", "2026-01-02")];
+  const env = { COLONIES: { list: async () => ({ keys, list_complete: true }) } };
+  const { colonies } = await (await worker.fetch(new Request("https://server/v2/colonies"), env)).json();
+  assert.deepEqual(colonies.map((c) => c.id), ["new", "two"]);
+});
+
 test("writes are limited, reads are not", async () => {
   const seen = [];
   const env = {

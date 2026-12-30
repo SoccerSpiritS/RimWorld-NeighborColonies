@@ -54,7 +54,7 @@ namespace NeighborColonies
         {
             RequestRefresh(false);
             TakeDownPending();
-            ShareHomes(false);
+            ShareHome(false);
         }
 
         public static void RequestRefresh(bool byHand)
@@ -90,18 +90,37 @@ namespace NeighborColonies
             });
         }
 
-        /// <summary>Uploads every colony of the player. Unless <paramref name="now"/>, each one at most every 30 minutes.</summary>
-        public static void ShareHomes(bool now)
+        /// <summary>
+        /// Everyone shares one colony: the one the player picked, otherwise the one that is already online, otherwise the largest.
+        /// </summary>
+        public static Map SharedHome()
+        {
+            List<Map> homes = Homes();
+            return homes.FirstOrDefault(m => Exporter.IdOf(m) == Settings.Chosen)
+                ?? homes.FirstOrDefault(m => Settings.Online.ContainsKey(Exporter.IdOf(m)))
+                ?? homes.OrderByDescending(m => m.mapPawns.FreeColonistsSpawnedCount).FirstOrDefault();
+        }
+
+        public static void Choose(Map map)
+        {
+            Settings.Chosen = Exporter.IdOf(map);
+            Settings.Write();
+            ShareHome(true);
+        }
+
+        /// <summary>Uploads the player's colony, unless <paramref name="now"/>, at most every 30 minutes.</summary>
+        public static void ShareHome(bool now)
         {
             if (!Settings.IsSharing) return;
-            foreach (Map map in Homes())
+            Map map = SharedHome();
+            if (map != null)
             {
                 string id = Exporter.IdOf(map);
-                if (!now && lastUpload.TryGetValue(id, out DateTime last) && DateTime.UtcNow - last < UploadPause) continue;
+                if (!now && lastUpload.TryGetValue(id, out DateTime last) && DateTime.UtcNow - last < UploadPause) return;
                 waiting.Enqueue(() =>
                 {
                     // Everything may have changed while this was waiting.
-                    if (!Settings.IsSharing || !Homes().Contains(map)) return;
+                    if (!Settings.IsSharing || SharedHome() != map) return;
                     bool unlisted = Settings.Share == Visibility.Unlisted;
                     Snapshot snapshot = Exporter.Capture(map);
                     lastUpload[id] = DateTime.UtcNow;
@@ -112,6 +131,11 @@ namespace NeighborColonies
                     string key = Settings.OwnerKey;
                     Start(Task.Run(() => SharingClient.Upload(key, snapshot, unlisted)), task =>
                     {
+                        Settings.Online[id] = (unlisted ? Visibility.Unlisted : Visibility.Public) + " " + DateTime.UtcNow.Ticks;
+                        // The server has replaced the previous colony. This also covers what it could not see yet.
+                        Settings.TakeDown = Settings.Uploaded.Where(other => other != id).ToList();
+                        Settings.Write();
+                        TakeDownPending();
                         Status = (unlisted ? "NC_SharedUnlisted" : "NC_SharedPublic").Translate(DateTime.Now.ToString("HH:mm"));
                         if (now) Messages.Message(Status, MessageTypeDefOf.TaskCompletion, false);
                     });
@@ -127,10 +151,11 @@ namespace NeighborColonies
         {
             Settings.Share = visibility;
             lastUpload.Clear();
-            HashSet<string> open = Settings.IsSharing ? Homes().Select(Exporter.IdOf).ToHashSet() : new HashSet<string>();
-            Settings.TakeDown = Settings.Uploaded.Where(id => !open.Contains(id)).ToList();
+            Map home = Settings.IsSharing ? SharedHome() : null;
+            string shared = home == null ? null : Exporter.IdOf(home);
+            Settings.TakeDown = Settings.Uploaded.Where(id => id != shared).ToList();
             Settings.Write();
-            ShareHomes(true);
+            ShareHome(true);
             TakeDownPending();
         }
 
@@ -146,6 +171,7 @@ namespace NeighborColonies
                     {
                         Settings.TakeDown.Remove(id);
                         Settings.Uploaded.Remove(id);
+                        Settings.Online.Remove(id);
                         Settings.Write();
                         if (Settings.TakeDown.Count == 0) Status = "NC_TakenDown".Translate();
                     });
@@ -224,7 +250,35 @@ namespace NeighborColonies
             if (Current.ProgramState == ProgramState.Playing) NeighborWorldComponent.Instance.Sync();
         }
 
-        private static List<Map> Homes() => Current.ProgramState != ProgramState.Playing
+        /// <summary>
+        /// Whether a colony of the player is on the server, going by what the server confirmed and not by the settings:
+        /// a change that did not get through must not look as if it had.
+        /// </summary>
+        public static string StateOf(string id, out bool online)
+        {
+            online = false;
+            string wanted = NeighborMod.Label(Settings.Share);
+            if (Settings.Online.TryGetValue(id, out string record))
+            {
+                string[] parts = record.Split(' ');
+                if (parts.Length == 2 && Enum.TryParse(parts[0], out Visibility visibility) && long.TryParse(parts[1], out long ticks)
+                    && ticks > 0 && ticks <= DateTime.MaxValue.Ticks && DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) < TimeSpan.FromDays(60))
+                {
+                    online = true;
+                    string state = "NC_OwnOnline".Translate(NeighborMod.Label(visibility), new DateTime(ticks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+                    return visibility == Settings.Share ? state : state + " · " + "NC_OwnChanging".Translate(wanted);
+                }
+            }
+            if (Settings.IsSharing)
+            {
+                Map home = SharedHome();
+                return home != null && Exporter.IdOf(home) == id ? "NC_OwnWaiting".Translate(wanted) : "NC_OwnOther".Translate();
+            }
+            // An upload whose answer got lost may be there all the same.
+            return (Settings.Uploaded.Contains(id) ? "NC_OwnRemoving" : "NC_OwnOffline").Translate();
+        }
+
+        public static List<Map> Homes() => Current.ProgramState != ProgramState.Playing
             ? new List<Map>() : Find.Maps.Where(m => m.IsPlayerHome && !m.IsPocketMap).ToList();
 
         private static void Start(Task task, Action<Task> success)

@@ -16,7 +16,7 @@ namespace NeighborColonies
         private int seenVersion;
         private string code = "";
 
-        public override Vector2 RequestedTabSize => new Vector2(1000f, 560f);
+        public override Vector2 RequestedTabSize => new Vector2(1000f, 640f);
 
         public override void PreOpen()
         {
@@ -39,7 +39,14 @@ namespace NeighborColonies
             DrawFileButtons(new Rect(inRect.x, inRect.y, inRect.width, 36f));
             DrawSharing(new Rect(inRect.x, inRect.y + 44f, inRect.width, 36f));
 
-            var list = new Rect(inRect.x, inRect.y + 92f, inRect.width, inRect.height - 120f);
+            float top = inRect.y + 92f;
+            foreach (Map home in Sharing.Homes().Take(3))
+            {
+                DrawOwn(new Rect(inRect.x, top, inRect.width, RowHeight - 4f), home);
+                top += RowHeight;
+            }
+            top += 6f;
+            var list = new Rect(inRect.x, top, inRect.width, inRect.yMax - 28f - top);
             GUI.color = Color.gray;
             Widgets.Label(new Rect(inRect.x, inRect.yMax - 24f, inRect.width, 24f), Sharing.Status.Truncate(inRect.width));
             GUI.color = Color.white;
@@ -49,7 +56,9 @@ namespace NeighborColonies
 
         private void DrawFileButtons(Rect row)
         {
-            if (Widgets.ButtonText(new Rect(row.x, row.y, 170f, row.height), "NC_SaveMine".Translate())) SaveMine();
+            var export = new Rect(row.x, row.y, 170f, row.height);
+            if (Widgets.ButtonText(export, "NC_SaveMine".Translate())) SaveMine();
+            TooltipHandler.TipRegion(export, "NC_SaveMineDesc".Translate());
             if (Widgets.ButtonText(new Rect(row.x + 180f, row.y, 120f, row.height), "NC_OpenFolder".Translate()))
                 Application.OpenURL(SnapshotFiles.Folder);
             if (Widgets.ButtonText(new Rect(row.x + 310f, row.y, 120f, row.height), "NC_Refresh".Translate()))
@@ -80,7 +89,7 @@ namespace NeighborColonies
                 Find.WindowStack.Add(new Dialog_ModSettings(NeighborMod.Instance));
             if (!settings.IsSharing) return;
             if (Widgets.ButtonText(new Rect(row.x + 310f, row.y, 120f, row.height), "NC_ShareNow".Translate(), active: !Sharing.Busy))
-                Sharing.ShareHomes(true);
+                Sharing.ShareHome(true);
             Map map = Find.CurrentMap;
             if (settings.Share != Visibility.Unlisted || map == null || !map.IsPlayerHome || !settings.Uploaded.Contains(Exporter.IdOf(map))) return;
             if (Widgets.ButtonText(new Rect(row.x + 440f, row.y, 160f, row.height), "NC_CodeCopy".Translate()))
@@ -88,6 +97,20 @@ namespace NeighborColonies
                 GUIUtility.systemCopyBuffer = SharingClient.CodeOf(settings.OwnerKey, Exporter.IdOf(map));
                 Messages.Message("NC_CodeCopied".Translate(), MessageTypeDefOf.TaskCompletion, false);
             }
+        }
+
+        private static void DrawOwn(Rect row, Map home)
+        {
+            string state = Sharing.StateOf(Exporter.IdOf(home), out bool online);
+            Widgets.DrawBoxSolid(row, new Color(0.35f, 0.65f, 1f, 0.16f));
+            var text = new Rect(row.x + 8f, row.y + 4f, row.width - 176f, 24f);
+            Widgets.Label(text, Names.Own(Names.Title(Faction.OfPlayer.Name, Exporter.ColonyName(home))).Truncate(text.width));
+            GUI.color = online ? new Color(0.55f, 0.9f, 0.55f) : Color.gray;
+            text.y += 23f;
+            Widgets.Label(text, state.Truncate(text.width));
+            GUI.color = Color.white;
+            if (!NeighborMod.Settings.IsSharing || Sharing.SharedHome() == home) return;
+            if (Widgets.ButtonText(new Rect(row.xMax - 158f, row.y + 9f, 150f, 36f), "NC_OwnChoose".Translate(), active: !Sharing.Busy)) Sharing.Choose(home);
         }
 
         private void DrawList(Rect list)
