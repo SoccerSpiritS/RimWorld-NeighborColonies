@@ -98,8 +98,6 @@ namespace NeighborColonies
             }
             List<NeighborInfo> all = files.Select(k => cache[k.File.FullName].Info).OrderByDescending(i => i.SavedAt).ToList();
             // Files of the player's own colonies are for sending to others. In the list they would look like something online.
-            if (Current.ProgramState == ProgramState.Playing && all.Any(i => i.World == NeighborWorldComponent.Instance.Id))
-                NeighborMod.Settings.RememberWorld(NeighborWorldComponent.Instance.Id);
             all.RemoveAll(i => i.Readable && !i.Kept && NeighborMod.Settings.IsOwnWorld(i.World));
             foreach (NeighborInfo i in all.Where(i => i.Kept && !i.Own && NeighborMod.Settings.IsOwnWorld(i.World)))
             {
@@ -111,6 +109,26 @@ namespace NeighborColonies
 
         private static IEnumerable<Known> Files(string folder, bool shared, bool kept = false) =>
             new DirectoryInfo(folder).GetFiles("*" + SnapshotFiles.Extension).Select(f => new Known { File = f, Shared = shared, Kept = kept }).Where(IsWanted);
+
+        /// <summary>Files from the server go away by themselves or by blocking. Those in the folder of the player only go this way.</summary>
+        public static void ConfirmDelete(NeighborInfo info)
+        {
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(Names.With("NC_FileDeleteConfirm", info.Title, info.Details), () => Delete(info), true));
+        }
+
+        public static void Delete(NeighborInfo info)
+        {
+            try
+            {
+                File.Delete(info.Path);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Log.Warning("[NeighborColonies] " + e.Message);
+                Messages.Message("NC_FileDeleteFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+            }
+            Sharing.FilesChanged();
+        }
 
         private static bool IsWanted(Known k)
         {
@@ -202,6 +220,16 @@ namespace NeighborColonies
                     action = () => Sharing.ConfirmBlock(Info)
                 };
             }
+            else if (Info != null)
+            {
+                yield return new Command_Action
+                {
+                    defaultLabel = "NC_FileDelete".Translate(),
+                    defaultDesc = "NC_FileDeleteDesc".Translate(),
+                    icon = HideIcon,
+                    action = () => NeighborFiles.ConfirmDelete(Info)
+                };
+            }
         }
     }
 
@@ -259,6 +287,7 @@ namespace NeighborColonies
             if (!synced)
             {
                 synced = true;
+                NeighborMod.Settings.RememberWorld(Id);
                 Sync();
                 saved = true;
                 if (NeighborMod.Settings.Share == Visibility.Undecided || NeighborMod.Settings.IsSharing && !NeighborMod.Settings.HasAgreed) NeighborMod.AskVisibility();

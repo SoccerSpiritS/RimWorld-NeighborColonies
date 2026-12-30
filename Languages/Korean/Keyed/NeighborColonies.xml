@@ -103,6 +103,11 @@
   <NC_FollowedList>계속 보는 사람 ({0}명)</NC_FollowedList>
   <NC_UnfollowName>계속 보기 그만두기: {0}</NC_UnfollowName>
 
+  <NC_FileDelete>삭제</NC_FileDelete>
+  <NC_FileDeleteDesc>폴더에 넣어 둔 이 정착지 파일을 이 PC에서 지웁니다.</NC_FileDeleteDesc>
+  <NC_FileDeleteConfirm>이 정착지 파일을 이 PC에서 삭제할까요? 되돌릴 수 없습니다. 서버에 올라간 정착지에는 영향이 없습니다.\n\n{0}\n{1}</NC_FileDeleteConfirm>
+  <NC_FileDeleteFailed>파일을 삭제하지 못했습니다. 로그를 확인하세요.</NC_FileDeleteFailed>
+
   <NC_Hide>차단</NC_Hide>
   <NC_HideDesc>이 사람이 공유하는 정착지를 모두 숨깁니다.</NC_HideDesc>
   <NC_Block>이 사람 차단하기</NC_Block>

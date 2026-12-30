@@ -134,6 +134,17 @@ namespace NeighborColonies
                     NeighborMod.Settings.RememberWorld(otherWorld);
                     Check(NeighborFiles.All().All(n => n.Id != "other-save-1" && n.World != original.World), "exported files of own colonies are not listed, from this save or another");
                     File.Delete(otherPath);
+                    Check(NeighborMod.Settings.IsOwnWorld(NeighborWorldComponent.Instance.Id), "a played world is remembered without saving a file");
+                    // What a player sees who has files of a game that this version has never opened.
+                    otherSave.World = "never-opened";
+                    SnapshotFiles.Write(otherSave, otherPath);
+                    NeighborWorldComponent.Instance.Sync();
+                    NeighborSettlement leftover = NeighborWorldComponent.Instance.OnMap("other-save-1");
+                    var labels = leftover.GetGizmos().OfType<Command>().Select(c => c.defaultLabel).ToList();
+                    Check(labels.Contains("NC_FileDelete".Translate()) && !labels.Contains("NC_Hide".Translate()), "a file can be deleted from the world map: " + string.Join(", ", labels));
+                    NeighborFiles.Delete(leftover.Info);
+                    Check(!File.Exists(otherPath) && NeighborWorldComponent.Instance.OnMap("other-save-1") == null && NeighborFiles.All().All(n => n.Id != "other-save-1"),
+                        "and is gone at once");
                     Check(!Sharing.Homes().Any(h => { Sharing.StateOf(Exporter.IdOf(h), out bool online); return online; }), "an exported colony does not look uploaded");
                     CheckDistances(5, "by default");
                     var before5 = Tiles();

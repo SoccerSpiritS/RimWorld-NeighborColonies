@@ -77,7 +77,7 @@ namespace NeighborColonies
         public string Chosen;
         /// <summary>What the server has confirmed: visibility and time for each uploaded colony.</summary>
         public Dictionary<string, string> Online = new Dictionary<string, string>();
-        /// <summary>Game worlds of which the player has saved colony files.</summary>
+        /// <summary>Game worlds the player has played on this PC. Files from them are the player's own.</summary>
         private List<string> ownWorlds = new List<string>();
         /// <summary>What still has to be taken down, for example because the server could not be reached.</summary>
         public List<string> TakeDown = new List<string>();
@@ -138,6 +138,15 @@ namespace NeighborColonies
             Scribe_Collections.Look(ref ownWorlds, "ownWorlds", LookMode.Value);
             if (Online == null) Online = new Dictionary<string, string>();
             if (ownWorlds == null) ownWorlds = new List<string>();
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                // Earlier versions only remembered worlds whose colony was saved as a file. An id is the world and the number of the map.
+                foreach (string id in Uploaded.Concat(TakeDown).Concat(Online.Keys))
+                {
+                    int end = id?.LastIndexOf('-') ?? -1;
+                    if (end > 0 && !ownWorlds.Contains(id.Substring(0, end))) ownWorlds.Add(id.Substring(0, end));
+                }
+            }
             Scribe_Collections.Look(ref TakeDown, "takeDown", LookMode.Value);
             Scribe_Collections.Look(ref Codes, "codes", LookMode.Value);
             Scribe_Collections.Look(ref Blocked, "blocked", LookMode.Deep);

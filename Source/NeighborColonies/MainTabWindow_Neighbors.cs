@@ -133,7 +133,11 @@ namespace NeighborColonies
                 GUI.color = Color.gray;
                 Widgets.Label(new Rect(text.x, text.y + 23f, text.width, 24f), entry.Line.Truncate(text.width));
                 GUI.color = Color.white;
-                if (!entry.Readable || Visit.Active) continue;
+                if (Visit.Active) continue;
+                // Nobody to block: this is a file that the player put into the folder.
+                if (entry.Author == null && !entry.Kept && Widgets.ButtonText(new Rect(row.xMax - 88f, row.y + 9f, 80f, 36f), "NC_FileDelete".Translate()))
+                    NeighborFiles.ConfirmDelete(entry);
+                if (!entry.Readable) continue;
 
                 NeighborSettlement onMap = NeighborWorldComponent.Instance.OnMap(entry.Id);
                 if (onMap != null && Widgets.ButtonText(new Rect(row.xMax - 370f, row.y + 9f, 88f, 36f), "NC_WorldMap".Translate()))

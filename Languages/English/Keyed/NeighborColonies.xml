@@ -103,6 +103,11 @@
   <NC_FollowedList>People you follow ({0})</NC_FollowedList>
   <NC_UnfollowName>Stop following: {0}</NC_UnfollowName>
 
+  <NC_FileDelete>Delete</NC_FileDelete>
+  <NC_FileDeleteDesc>Delete this colony file, which was put into the folder, from this PC.</NC_FileDeleteDesc>
+  <NC_FileDeleteConfirm>Delete this colony file from this PC? This cannot be undone. Colonies on the server are not affected.\n\n{0}\n{1}</NC_FileDeleteConfirm>
+  <NC_FileDeleteFailed>Could not delete the file. See the log for details.</NC_FileDeleteFailed>
+
   <NC_Hide>Block</NC_Hide>
   <NC_HideDesc>Hide everything this person shares.</NC_HideDesc>
   <NC_Block>Block this person</NC_Block>

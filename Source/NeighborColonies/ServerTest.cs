@@ -358,6 +358,16 @@ namespace NeighborColonies
                     check(Shown(PublicId) == null, "it goes when the player stops following");
                     foreach (NeighborInfo old in NeighborFiles.All().Where(n => n.Kept)) Favorites.Delete(old);
                     check(NeighborFiles.All().All(n => !n.Kept), "a kept colony can be deleted");
+                    // As if this version had just been installed over an earlier one.
+                    var earlier = new NeighborSettings();
+                    earlier.Uploaded.Add("earlier-world-3");
+                    string settingsFile = Path.Combine(GenFilePaths.SaveDataFolderPath, "nctest-settings.xml");
+                    Scribe.saver.InitSaving(settingsFile, "SettingsBlock");
+                    try { Scribe_Deep.Look(ref earlier, "ModSettings"); } finally { Scribe.saver.FinalizeSaving(); }
+                    earlier = null;
+                    Scribe.loader.InitLoading(settingsFile);
+                    try { Scribe_Deep.Look(ref earlier, "ModSettings"); } finally { Scribe.loader.FinalizeLoading(); }
+                    check(earlier != null && earlier.IsOwnWorld("earlier-world"), "worlds of earlier uploads are recognised after an update");
                     Settings.Receive = true;
                     Sharing.SetVisibility(Visibility.Public);
                     Map first = Find.Maps.First(m => m.IsPlayerHome);
