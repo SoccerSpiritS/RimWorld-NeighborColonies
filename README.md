@@ -21,7 +21,7 @@
 |---|---|
 | 업로드되는 정착지 내용 | [Snapshot.cs](Source/NeighborColonies/Snapshot.cs), [Exporter.cs](Source/NeighborColonies/Exporter.cs) |
 | 언제 무엇을 서버와 주고받는지 | [Sharing.cs](Source/NeighborColonies/Sharing.cs), [SharingClient.cs](Source/NeighborColonies/SharingClient.cs) |
-| 서버가 하는 일 | [server/src/index.js](server/src/index.js), [설계 문서](docs/server-design.md) |
+| 서버가 하는 일 | [server/src/index.js](server/src/index.js), [서버 공유 방식](docs/server-design.md) |
 
 - 모드는 `https://neighbor-colonies.rimneighbors.workers.dev`에만 연결합니다. Cloudflare에서 돌아가며 모드 제작자가 운영합니다.
 - 공개 범위를 고르기 전에는 내 정착지를 올리지 않습니다. 다른 사람의 전체 공개 정착지는 그와 상관없이 받아 옵니다.
@@ -102,20 +102,3 @@ RimWorld.exe -savedatafolder=C:\Temp\RimTest -quicktest -ncselftest
 
 세이브로 점검하려면 그 폴더의 `Saves`에 복사본을 넣고 `-quicktest` 대신 `-ncload=세이브이름`을 씁니다.
 `-ncserver=서버주소`를 더하면 대신 서버 공유를 점검합니다. 서버 자체의 시험은 [server/README.md](server/README.md)를 보세요.
-
-## 스팀 창작마당에 올리기
-
-게임의 업로드 버튼은 쓰지 마세요. `.git`과 소스까지 모드 폴더 전체를 올립니다. 스팀을 켠 상태에서 아래 명령을 씁니다.
-
-```powershell
-dotnet run --project tools/Workshop -- . private
-```
-
-`private`는 나만 볼 수 있는 비공개, `unlisted`는 링크를 아는 사람만 구독할 수 있는 일부 공개입니다. `--dry-run`을 붙이면 올라갈 파일만 보여 주고, `--description`을 붙이면 창작마당 설명을 `About.xml`의 내용으로 바꿉니다.
-처음 올리면 `About/PublishedFileId.txt`가 생깁니다. 다음부터 같은 항목을 갱신하는 데 쓰이므로 커밋해 두세요.
-
-## 앞으로
-
-- [x] 1단계: 파일로 저장하고 불러와 구경하기
-- [x] 2단계: 월드맵에 이웃 정착지 표시
-- [ ] 3단계: 서버로 자동 공유 ([설계](docs/server-design.md)). 서로 다른 PC 두 대로 확인하는 일이 남았습니다
