@@ -91,7 +91,7 @@ namespace NeighborColonies
             if (GenStep_BuildSnapshot.Skipped > 0)
                 Log.Message("[NeighborColonies] " + GenStep_BuildSnapshot.Skipped + " things could not be recreated.");
 
-            Find.WindowStack.Add(new Window_Visit(info?.Title ?? snapshot.Faction + " - " + snapshot.Colony, info));
+            Find.WindowStack.Add(new Window_Visit(Names.Title(snapshot), info, snapshot));
             Find.Selector.ClearSelection();
             Current.Game.CurrentMap = map;
             Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
@@ -159,9 +159,11 @@ namespace NeighborColonies
     {
         private readonly string title;
         private readonly NeighborInfo info;
+        private readonly Snapshot snapshot;
 
-        public Window_Visit(string title, NeighborInfo info)
+        public Window_Visit(string title, NeighborInfo info, Snapshot snapshot)
         {
+            this.snapshot = snapshot;
             this.title = title;
             this.info = info;
             layer = WindowLayer.GameUI;
@@ -175,7 +177,7 @@ namespace NeighborColonies
             draggable = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(info?.Author == null ? 460f : 560f, 92f);
+        public override Vector2 InitialSize => new Vector2(460f + (info == null ? 0f : 100f) + (info?.Author == null ? 0f : 90f), 92f);
 
         protected override void SetInitialSizeAndPosition()
         {
@@ -200,15 +202,19 @@ namespace NeighborColonies
             var button = new Rect(inRect.xMax - 100f, inRect.y + 8f, 100f, 40f);
             var hide = new Rect(button.x - 90f, button.y, 80f, 40f);
             bool canHide = info?.Author != null;
-            var text = new Rect(inRect.x, inRect.y, (canHide ? hide : button).x - inRect.x - 10f, inRect.height);
+            var favorite = new Rect((canHide ? hide : button).x - 100f, button.y, 90f, 40f);
+            var text = new Rect(inRect.x, inRect.y, (info != null ? favorite : button).x - inRect.x - 10f, inRect.height);
             Text.Font = GameFont.Small;
-            Widgets.Label(text.TopHalf(), "NC_Visiting".Translate(title).ToString().Truncate(text.width));
+            Widgets.Label(text.TopHalf(), Names.With("NC_Visiting", title).Truncate(text.width));
             GUI.color = Color.gray;
             Widgets.Label(text.BottomHalf(), "NC_TimeRuns".Translate());
             GUI.color = Color.white;
+            if (info != null && Widgets.ButtonText(favorite, "NC_Favorite".Translate())) OpenFavorites();
             if (canHide && Widgets.ButtonText(hide, "NC_Hide".Translate())) Sharing.ConfirmBlock(info, () => Close());
             if (Widgets.ButtonText(button, "NC_Leave".Translate())) Close();
         }
+
+        public void OpenFavorites() => Favorites.OpenMenu(info, snapshot);
 
         public override void PostClose()
         {

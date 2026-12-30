@@ -73,8 +73,10 @@ namespace NeighborColonies
                     Folder = SnapshotFiles.SharedFolder,
                     OwnAuthor = SharingClient.AuthorOf(Settings.OwnerKey),
                     Public = Settings.Receive,
+                    MaxPublic = Settings.MaxPublic,
                     Codes = Settings.Codes.ToList(),
-                    Blocked = Settings.Blocked.Select(b => b.Author).ToHashSet()
+                    Blocked = Settings.Blocked.Select(b => b.Author).ToHashSet(),
+                    Followed = Settings.Followed.Select(f => f.Author).ToHashSet()
                 };
                 Start(Task.Run(() => SharingClient.Refresh(request)), task =>
                 {
@@ -175,7 +177,7 @@ namespace NeighborColonies
 
         public static void ConfirmBlock(NeighborInfo info, Action blocked = null)
         {
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("NC_BlockConfirm".Translate(info.Title, info.Author), () =>
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(Names.With("NC_BlockConfirm", info.Title, info.Author), () =>
             {
                 blocked?.Invoke();
                 Block(info.Author, info.Title);
@@ -185,7 +187,8 @@ namespace NeighborColonies
         public static void Block(string author, string name)
         {
             if (author == null || Settings.IsBlocked(author)) return;
-            Settings.Blocked.Add(new BlockedAuthor { Author = author, Name = name });
+            Settings.Followed.RemoveAll(f => f.Author == author);
+            Settings.Blocked.Add(new KnownAuthor { Author = author, Name = name });
             Settings.Write();
             DeleteFiles((fileAuthor, _) => fileAuthor == author);
         }
@@ -215,7 +218,7 @@ namespace NeighborColonies
             FilesChanged();
         }
 
-        private static void FilesChanged()
+        public static void FilesChanged()
         {
             Version++;
             if (Current.ProgramState == ProgramState.Playing) NeighborWorldComponent.Instance.Sync();

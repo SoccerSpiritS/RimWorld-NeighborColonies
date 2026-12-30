@@ -23,6 +23,9 @@ namespace NeighborColonies
         private static string ownId, ownCode, firstUpload;
         private static Uri server;
         private static int tries, files;
+        private static Snapshot changing;
+        private static bool menuOpen;
+        private static DateTime keptAt;
 
         /// <summary>Set when a step has to be repeated, because the real server shows changes only after a while.</summary>
         public static bool Again { get; private set; }
@@ -53,6 +56,66 @@ namespace NeighborColonies
             return false;
         }
 
+        private static void ComeAndGo(Action<bool, string> check, Action<string> say)
+        {
+            NeighborWorldComponent world = NeighborWorldComponent.Instance;
+            NeighborInfo info = Shown(PublicId);
+            int tile = world.OnMap(PublicId).Tile;
+            world.TryGetStay(PublicId, out bool away, out int days);
+            check(!away && days >= 10 && days <= 30, "a new colony is here for " + days + " days");
+            say(world.OnMap(PublicId).GetInspectString());
+            int left = days * GenDate.TicksPerDay;
+            NeighborWorldComponent.TestTicks = left - 2 * GenDate.TicksPerDay;
+            world.WorldComponentTick();
+            check(Shown(PublicId) != null, "it stays until then");
+            NeighborWorldComponent.TestTicks = left;
+            world.WorldComponentTick();
+            world.TryGetStay(PublicId, out away, out days);
+            check(Shown(PublicId) == null && away && days >= 29 && days <= 30, "then it leaves for " + days + " days");
+            check(NeighborFiles.All().Any(n => n.Id == PublicId && world.IsAway(n)), "the list still knows it");
+            say(info.Line);
+            Favorites.Follow(info.Author, info.Title);
+            check(Shown(PublicId) != null, "a followed colony is always here");
+            Settings.Followed.Clear();
+            world.Sync();
+            check(Shown(PublicId) != null, "after following it starts a new stay");
+            void Pass(int more)
+            {
+                NeighborWorldComponent.TestTicks += more * GenDate.TicksPerDay;
+                world.WorldComponentTick();
+                world.TryGetStay(PublicId, out away, out days);
+            }
+            Pass(30);
+            check(Shown(PublicId) == null && away, "it leaves again");
+            GameDataSaveLoader.SaveGame("nctest-away");
+            string save = File.ReadAllText(GenFilePaths.FilePathForSavedGame("nctest-away"));
+            check(save.Contains("<began>") && save.Contains("<away>"), "the save remembers who is away");
+            Pass(days);
+            check(Shown(PublicId) != null && world.OnMap(PublicId).Tile == tile, "it returns to the same place");
+            Pass(60 * 10 + 30);
+            check(Shown(PublicId) == null, "a long time passes correctly");
+
+            Settings.AwayDays = 0;
+            NeighborMod.Instance.WriteSettings();
+            check(Shown(PublicId) != null && !info.ComesAndGoes, "0 days away means always here");
+            Settings.StayDays = 5;
+            Settings.AwayDays = 100;
+            Settings.Announce = true;
+            NeighborMod.Instance.WriteSettings();
+            world.TryGetStay(PublicId, out away, out days);
+            check(!away && days <= 5, "changed settings apply at once: " + days + " days");
+            Pass(5);
+            check(away && days > 90 && days <= 100, "and to the time away: " + days + " days");
+            Pass(days);
+            check(Shown(PublicId) != null, "it returns with a message");
+            Pass(5);
+            Settings.ResetNeighbors();
+            NeighborMod.Instance.WriteSettings();
+            world.TryGetStay(PublicId, out away, out days);
+            check(away && days <= 30, "the defaults are back: " + days + " days");
+            Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
+        }
+
         /// <summary>Returns false when there is nothing left to do.</summary>
         public static bool Run(int step, Action<bool, string> check, Action<string> say)
         {
@@ -67,6 +130,8 @@ namespace NeighborColonies
                     server = SharingClient.Server;
                     Settings.Codes.Clear();
                     Settings.Blocked.Clear();
+                    Settings.Followed.Clear();
+                    foreach (NeighborInfo old in NeighborFiles.All().Where(n => n.Kept)) Favorites.Delete(old);
                     Settings.Receive = true;
                     Sharing.SetVisibility(Visibility.Off);
                     Map home = Find.Maps.First(m => m.IsPlayerHome);
@@ -78,6 +143,7 @@ namespace NeighborColonies
                         friend.Id = id;
                         friend.World = "friend";
                         friend.Faction = id;
+                        if (id == PublicId) changing = friend;
                         Do(() => SharingClient.Upload(id == PublicId ? publicKey : hiddenKey, friend, id == HiddenId));
                     }
                     GameDataSaveLoader.SaveGame("nctest-server");
@@ -87,12 +153,31 @@ namespace NeighborColonies
                     Fetch();
                     check(Shown(PublicId) != null, "a public colony appears without any setup");
                     check(Own() == null && !Works(ownCode), "nothing is uploaded while sharing is off");
+                    ComeAndGo(check, say);
                     check(Shown(HiddenId) == null && listed.All(c => c.Id != HiddenId), "an unlisted colony is not visible to others");
                     check(Sharing.AddCode("nonsense") != null, "nonsense is not accepted as a code");
                     check(Sharing.AddCode("  " + SharingClient.CodeOf(hiddenKey, HiddenId).ToUpperInvariant() + " ") == null, "a pasted code is accepted");
                     return true;
                 case 2:
+                    if (NeighborWorldComponent.TestTicks > 0)
+                    {
+                        Picture("shotA-away.png");
+                        Again = true;
+                        NeighborWorldComponent.TestTicks = -1;
+                        return true;
+                    }
+                    if (NeighborWorldComponent.TestTicks < 0)
+                    {
+                        Find.MainTabsRoot.EscapeCurrentTab(false);
+                        NeighborWorldComponent.TestTicks = 0;
+                        NeighborWorldComponent.Instance.TestForget();
+                        NeighborWorldComponent.Instance.Sync();
+                    }
                     if (WaitFor(Shown(HiddenId) != null, true, say)) return true;
+                    check(!Shown(HiddenId).ComesAndGoes && Shown(PublicId).ComesAndGoes, "a colony added by code does not come and go");
+                    Settings.AddedComeAndGo = true;
+                    check(Shown(HiddenId).ComesAndGoes, "unless the settings say so");
+                    Settings.AddedComeAndGo = false;
                     check(Shown(HiddenId)?.Code != null, "the unlisted colony appears with its code");
                     Sharing.SetVisibility(Visibility.Public);
                     return true;
@@ -139,13 +224,27 @@ namespace NeighborColonies
                     return true;
                 case 12:
                     check(Visit.Active && GenStep_BuildSnapshot.Skipped == 0, "a downloaded colony can be visited");
+                    check(!((NeighborSettlement)NeighborWorldComponent.Instance.OnMap(PublicId)).GetGizmos().OfType<Command>().Any(c => c.defaultLabel == "NC_Favorite".Translate()),
+                        "favorites cannot be added from the world map");
+                    Find.WindowStack.Windows.OfType<Window_Visit>().Single().OpenFavorites();
+                    Again = !menuOpen;
+                    menuOpen = true;
+                    if (Again) return true;
                     Picture("shot8-visit.png");
                     return true;
                 case 13:
                     NeighborInfo target = Shown(PublicId);
                     Find.WindowStack.TryRemove(typeof(Window_Visit), false);
+                    FloatMenuOption[] offered = null;
+                    Find.WindowStack.TryRemove(typeof(FloatMenu), false);
+                    offered = Favorites.Options(target, changing).ToArray();
+                    check(offered.Length == 2, "a visitor can keep or follow");
+                    foreach (FloatMenuOption option in offered) option.action();
+                    check(Settings.IsFollowed(target.Author), "the menu follows the person");
+                    check(NeighborFiles.All().Count(n => n.Kept) == 1, "a downloaded colony can be kept");
                     Sharing.Block(target.Author, target.Title);
                     check(!File.Exists(target.Path) && Shown(PublicId) == null && NeighborFiles.All().All(n => n.Id != PublicId), "blocking hides the person at once");
+                    check(!Settings.IsFollowed(target.Author) && NeighborFiles.All().All(n => !n.Kept), "blocking also ends following and hides what was kept");
                     check(Shown(HiddenId) != null, "others stay visible");
                     Sharing.RefreshNow();
                     return true;
@@ -176,9 +275,49 @@ namespace NeighborColonies
                 case 18:
                     Fetch();
                     if (WaitFor(Own() == null && !Works(ownCode) && listed.All(c => c.Id != PublicId) && Shown(PublicId) == null, true, say)) return true;
+                    check(NeighborFiles.All().Count(n => n.Kept) == 1, "a kept colony outlives the one on the server");
                     check(Settings.TakeDown.Count == 0 && Settings.Uploaded.Count == 0 && !Works(ownCode), "the removal is repeated with the next save");
                     check(Shown(PublicId) == null, "a colony removed from the server disappears");
                     say("left on the server: " + listed.Count);
+
+                    Settings.Receive = false;
+                    Favorites.Follow(SharingClient.AuthorOf(publicKey), PublicId);
+                    Do(() => SharingClient.Upload(publicKey, changing, false));
+                    return true;
+                case 19:
+                    if (WaitFor(Shown(PublicId) != null, true, say)) return true;
+                    check(Shown(PublicId)?.Favorite == true, "a followed person is shown even when others are not received");
+                    keptAt = changing.SavedAt;
+                    changing.SavedAt = keptAt.AddMinutes(5);
+                    Do(() => SharingClient.Upload(publicKey, changing, false));
+                    return true;
+                case 20:
+                    if (WaitFor(Shown(PublicId)?.SavedAt == changing.SavedAt, true, say)) return true;
+                    check(Shown(PublicId)?.SavedAt == changing.SavedAt, "a followed colony changes with an update");
+                    check(NeighborFiles.All().Single(n => n.Kept).SavedAt == keptAt, "the kept colony does not");
+                    Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("NC_Neighbors"));
+                    return true;
+                case 21:
+                    Picture("shot9-favorites.png");
+                    return true;
+                case 22:
+                    Find.MainTabsRoot.EscapeCurrentTab(false);
+                    Do(() => SharingClient.Delete(publicKey, PublicId));
+                    return true;
+                case 23:
+                    Fetch();
+                    if (WaitFor(listed.All(c => c.Id != PublicId), false, say)) return true;
+                    Sharing.RefreshNow();
+                    return true;
+                case 24:
+                    check(Shown(PublicId) != null, "the last version of a followed colony stays");
+                    Favorites.Unfollow(SharingClient.AuthorOf(publicKey));
+                    return true;
+                case 25:
+                    check(Shown(PublicId) == null, "it goes when the player stops following");
+                    foreach (NeighborInfo old in NeighborFiles.All().Where(n => n.Kept)) Favorites.Delete(old);
+                    check(NeighborFiles.All().All(n => !n.Kept), "a kept colony can be deleted");
+                    Settings.Receive = true;
                     return false;
             }
             return false;

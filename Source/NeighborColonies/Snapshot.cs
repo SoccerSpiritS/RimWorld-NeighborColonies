@@ -201,6 +201,17 @@ namespace NeighborColonies
             }
         }
 
+        /// <summary>Colonies the player keeps as they were. Only the player deletes these.</summary>
+        public static string KeptFolder
+        {
+            get
+            {
+                string path = Path.Combine(Folder, "Kept");
+                Directory.CreateDirectory(path);
+                return path;
+            }
+        }
+
         public static void Write(Snapshot snapshot, string path)
         {
             string temp = path + ".tmp";

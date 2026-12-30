@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
@@ -91,7 +92,8 @@ namespace NeighborColonies
                     Snapshot friend = SnapshotFiles.Read(Exporter.SaveToFile(Find.CurrentMap));
                     friend.Id = "friend-1";
                     friend.World = "friend";
-                    friend.Faction = "Friend\n\n<b>x</b>";
+                    friend.Faction = "friend\n\n<b>x</b>";
+                    friend.Colony = "new {0} home";
                     SnapshotFiles.Write(friend, Path.Combine(SnapshotFiles.Folder, "friend" + SnapshotFiles.Extension));
                     clock = System.Diagnostics.Stopwatch.StartNew();
                     NeighborWorldComponent.Instance.Sync();
@@ -100,9 +102,43 @@ namespace NeighborColonies
                     Say("world map ms " + clock.ElapsedMilliseconds + ", neighbors " + neighbors.Count + ", files " + NeighborFiles.All().Count);
                     foreach (NeighborSettlement n in neighbors) Say("   tile " + n.Tile + " " + n.Info.Id);
                     Check(neighbors.Count(n => n.Info.Id == "friend-1") == 1, "the friend is on the world map once");
+                    NeighborInfo live = neighbors.First(n => n.Info.Id == "friend-1").Info;
+                    foreach (NeighborInfo earlier in NeighborFiles.All().Where(n => n.Kept)) Favorites.Delete(earlier);
+                    Check(Favorites.Keep(live) && !Favorites.Keep(live), "a moment is kept once");
+                    friend.SavedAt = friend.SavedAt.AddMinutes(5);
+                    SnapshotFiles.Write(friend, live.Path);
+                    NeighborWorldComponent.Instance.Sync();
+                    List<NeighborInfo> listed = NeighborFiles.All();
+                    NeighborInfo kept = listed.Single(n => n.Kept);
+                    Check(listed[0] == kept && kept.SavedAt == live.SavedAt && listed.First(n => n.Id == "friend-1" && !n.Kept).SavedAt == friend.SavedAt,
+                        "a kept colony stays the same after an update and is listed first");
+                    Check(NeighborWorldComponent.Instance.OnMap("friend-1").Info.SavedAt == friend.SavedAt
+                        && Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().All(n => !n.Info.Kept), "the world map shows only the current version");
                     Check(neighbors.All(n => n.Info.World != original.World), "own colony is not shown as a neighbor");
                     Check(neighbors.All(n => !n.Label.Contains("<")), "no text formatting from names");
+                    NeighborSettlement named = neighbors.First(n => n.Info.Id == "friend-1");
+                    Check(named.Label == "friend x new {0} home" && Names.With("NC_Visiting", named.Label).EndsWith(named.Label),
+                        "names are shown as they are: " + named.Label);
                     Check(neighbors.Select(n => n.Tile).Distinct().Count() == neighbors.Count, "neighbors stand on different tiles");
+                    CheckDistances(5, "by default");
+                    var before5 = Tiles();
+                    NeighborWorldComponent.Instance.Sync();
+                    Check(before5.SetEquals(Tiles()), "nobody moves without a reason");
+                    NeighborMod.Settings.MinDistance = 10;
+                    clock.Restart();
+                    NeighborMod.Instance.WriteSettings();
+                    Say("moving ms " + clock.ElapsedMilliseconds);
+                    CheckDistances(10, "after changing the setting");
+                    NeighborMod.Settings.MinDistance = 5;
+                    NeighborMod.Instance.WriteSettings();
+                    NeighborSettlement near = NeighborWorldComponent.Instance.OnMap("friend-1");
+                    var around = new List<RimWorld.Planet.PlanetTile>();
+                    Find.WorldGrid.GetTileNeighbors(near.Tile, around);
+                    var second = SettleUtility.AddNewHome(around[0], Faction.OfPlayer);
+                    NeighborWorldComponent.Instance.MakeRoom();
+                    CheckDistances(5, "after settling next to a neighbor");
+                    second.Destroy();
+                    neighbors = Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().ToList();
                     NeighborSettlement shown = neighbors.First(n => n.Info.Id == "friend-1");
                     Say("tiles from home to friend " + Find.WorldGrid.TraversalDistanceBetween(Find.CurrentMap.Tile, shown.Tile, true, 200));
                     CameraJumper.TryJumpAndSelect(shown);
@@ -169,6 +205,22 @@ namespace NeighborColonies
                     Finish();
                     break;
             }
+        }
+
+        private static HashSet<int> Tiles() => Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().Select(n => n.Tile.tileId).ToHashSet();
+
+        private void CheckDistances(int least, string when)
+        {
+            var neighbors = Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().Select(n => n.Tile).ToList();
+            var homes = Find.WorldObjects.Settlements.Where(s => s.Faction == Faction.OfPlayer).Select(s => s.Tile).ToList();
+            int toHome = 999, between = 999;
+            for (int i = 0; i < neighbors.Count; i++)
+            {
+                foreach (var home in homes) toHome = Math.Min(toHome, Find.WorldGrid.TraversalDistanceBetween(neighbors[i], home, true, 200));
+                for (int j = 0; j < i; j++) between = Math.Min(between, Find.WorldGrid.TraversalDistanceBetween(neighbors[i], neighbors[j], true, 200));
+            }
+            Check(neighbors.Count > 1 && toHome >= least && between >= least,
+                when + ": " + neighbors.Count + " neighbors, tiles to " + homes.Count + " homes " + toHome + ", between neighbors " + between);
         }
 
         public static void CloseDialogs()

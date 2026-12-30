@@ -18,6 +18,9 @@
   <NC_Details>{0} · 정착민 {1}명 · 동물/메카 {2} · {3}x{4} · {5}</NC_Details>
   <NC_Working>정착지를 불러오는 중...</NC_Working>
 
+  <NC_LeavesIn>{0}일 뒤 떠남</NC_LeavesIn>
+  <NC_ReturnsIn>{0}일 뒤 다시 나타남</NC_ReturnsIn>
+  <NC_Returned>이웃 정착지가 월드맵에 다시 나타났습니다: {0}</NC_Returned>
   <NC_FromServer>온라인</NC_FromServer>
   <NC_ServerBusy>서버와 통신하는 중...</NC_ServerBusy>
   <NC_ServerChecked>{0}에 서버를 확인했습니다. 정착지 {1}개.</NC_ServerChecked>
@@ -45,7 +48,17 @@
   <NC_AskTitle>이웃 정착지</NC_AskTitle>
   <NC_AskText>이제 월드맵에서 다른 사람의 정착지를 볼 수 있습니다. 내 정착지는 누구에게 보여 줄까요? 이웃 탭에서 언제든 바꿀 수 있습니다.</NC_AskText>
   <NC_Receive>다른 사람의 전체 공개 정착지 보기</NC_Receive>
-  <NC_ReceiveDesc>끄면 코드나 파일로 추가한 정착지만 보입니다.</NC_ReceiveDesc>
+  <NC_ReceiveDesc>끄면 계속 보기로 정한 사람과 코드나 파일로 추가한 정착지만 보입니다.</NC_ReceiveDesc>
+
+  <NC_MaxPublic>받아 올 전체 공개 정착지 수</NC_MaxPublic>
+  <NC_MinDistance>정착지 사이 최소 거리 (칸)</NC_MinDistance>
+  <NC_StayDays>월드맵에 머무는 기간 (일)</NC_StayDays>
+  <NC_AwayDays>사라져 있는 기간 (일)</NC_AwayDays>
+  <NC_DaysDesc>게임 시간 기준입니다. 60일보다 길게 하려면 오른쪽 칸에 숫자를 입력하세요(최대 {0}일). 사라져 있는 기간을 0으로 하면 항상 보입니다. 계속 보기로 정한 사람은 사라지지 않습니다.</NC_DaysDesc>
+  <NC_NeverAway>정착지가 사라지지 않고 항상 보입니다.</NC_NeverAway>
+  <NC_AddedComeAndGo>코드나 파일로 추가한 정착지도 나타났다 사라지게 하기</NC_AddedComeAndGo>
+  <NC_Announce>정착지가 다시 나타나면 알리기</NC_Announce>
+  <NC_Reset>이웃 설정을 기본값으로</NC_Reset>
 
   <NC_CodeAdd>코드 추가</NC_CodeAdd>
   <NC_CodeHint>정착지 코드</NC_CodeHint>
@@ -55,6 +68,21 @@
   <NC_CodeBad>정착지 코드가 아닙니다. 코드는 영문과 숫자 32자입니다.</NC_CodeBad>
   <NC_CodeOwn>내 정착지의 코드입니다.</NC_CodeOwn>
   <NC_CodeRemove>이 정착지를 목록에서 빼기</NC_CodeRemove>
+
+  <NC_Favorite>즐겨찾기</NC_Favorite>
+  <NC_Keep>지금 모습 그대로 보관</NC_Keep>
+  <NC_KeepDone>지금 모습을 보관했습니다: {0}</NC_KeepDone>
+  <NC_KeepAlready>이 시점은 이미 보관되어 있습니다: {0}</NC_KeepAlready>
+  <NC_Kept>보관함</NC_Kept>
+  <NC_KeptDelete>삭제</NC_KeptDelete>
+  <NC_KeptDeleteThis>보관함에서 삭제</NC_KeptDeleteThis>
+  <NC_KeptDeleteConfirm>보관한 정착지를 삭제할까요? 되돌릴 수 없습니다.\n\n{0}\n{1}</NC_KeptDeleteConfirm>
+  <NC_Follow>이 사람 계속 보기 (업데이트되면 바뀜)</NC_Follow>
+  <NC_Followed>계속 보기</NC_Followed>
+  <NC_Unfollow>그만 보기</NC_Unfollow>
+  <NC_UnfollowPerson>이 사람 계속 보기 그만두기</NC_UnfollowPerson>
+  <NC_FollowedList>계속 보는 사람 ({0}명)</NC_FollowedList>
+  <NC_UnfollowName>계속 보기 그만두기: {0}</NC_UnfollowName>
 
   <NC_Hide>차단</NC_Hide>
   <NC_HideDesc>이 사람이 공유하는 정착지를 모두 숨깁니다.</NC_HideDesc>

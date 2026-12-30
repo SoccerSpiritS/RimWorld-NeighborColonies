@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -15,7 +16,7 @@ namespace NeighborColonies
         private int seenVersion;
         private string code = "";
 
-        public override Vector2 RequestedTabSize => new Vector2(810f, 560f);
+        public override Vector2 RequestedTabSize => new Vector2(1000f, 560f);
 
         public override void PreOpen()
         {
@@ -27,8 +28,8 @@ namespace NeighborColonies
         {
             seenVersion = Sharing.Version;
             entries.Clear();
-            entries.AddRange(NeighborFiles.All());
             NeighborWorldComponent.Instance.Sync();
+            entries.AddRange(NeighborFiles.All().OrderBy(NeighborWorldComponent.Instance.IsAway));
         }
 
         public override void DoWindowContents(Rect inRect)
@@ -98,18 +99,24 @@ namespace NeighborColonies
             {
                 NeighborInfo entry = entries[i];
                 var row = new Rect(0f, i * RowHeight, view.width, RowHeight - 4f);
-                Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.05f));
-                var text = new Rect(row.x + 8f, row.y + 4f, row.width - 292f, 24f);
+                Widgets.DrawBoxSolid(row, entry.Favorite ? new Color(1f, 0.85f, 0.4f, 0.12f) : new Color(1f, 1f, 1f, 0.05f));
+                var text = new Rect(row.x + 8f, row.y + 4f, row.width - 386f, 24f);
+                bool away = NeighborWorldComponent.Instance.IsAway(entry);
+                if (away) GUI.color = Color.gray;
                 Widgets.Label(text, entry.Title.Truncate(text.width));
                 GUI.color = Color.gray;
-                Widgets.Label(new Rect(text.x, text.y + 23f, text.width, 24f), entry.Details.Truncate(text.width));
+                Widgets.Label(new Rect(text.x, text.y + 23f, text.width, 24f), entry.Line.Truncate(text.width));
                 GUI.color = Color.white;
                 if (!entry.Readable || Visit.Active) continue;
 
                 NeighborSettlement onMap = NeighborWorldComponent.Instance.OnMap(entry.Id);
-                if (onMap != null && Widgets.ButtonText(new Rect(row.xMax - 276f, row.y + 9f, 88f, 36f), "NC_WorldMap".Translate()))
+                if (onMap != null && Widgets.ButtonText(new Rect(row.xMax - 370f, row.y + 9f, 88f, 36f), "NC_WorldMap".Translate()))
                     chosen = () => CameraJumper.TryJumpAndSelect(onMap);
-                if (Widgets.ButtonText(new Rect(row.xMax - 182f, row.y + 9f, 88f, 36f), "NC_Visit".Translate())) chosen = () => Visit.Open(entry);
+                if (!away && Widgets.ButtonText(new Rect(row.xMax - 276f, row.y + 9f, 88f, 36f), "NC_Visit".Translate())) chosen = () => Visit.Open(entry);
+                // Favorites are added while visiting. Here they can only be removed.
+                var remove = new Rect(row.xMax - 182f, row.y + 9f, 88f, 36f);
+                if (entry.Kept && Widgets.ButtonText(remove, "NC_KeptDelete".Translate())) Favorites.ConfirmDelete(entry);
+                else if (!entry.Kept && entry.Favorite && Widgets.ButtonText(remove, "NC_Unfollow".Translate())) Favorites.Unfollow(entry.Author);
                 if (entry.Author != null && Widgets.ButtonText(new Rect(row.xMax - 88f, row.y + 9f, 80f, 36f), "NC_Hide".Translate())) Hide(entry);
             }
             Widgets.EndScrollView();

@@ -18,6 +18,9 @@
   <NC_Details>{0} · {1} people · {2} animals/mechs · {3}x{4} · {5}</NC_Details>
   <NC_Working>Building the colony...</NC_Working>
 
+  <NC_LeavesIn>leaves in {0} days</NC_LeavesIn>
+  <NC_ReturnsIn>returns in {0} days</NC_ReturnsIn>
+  <NC_Returned>A neighbor is back on the world map: {0}</NC_Returned>
   <NC_FromServer>online</NC_FromServer>
   <NC_ServerBusy>Talking to the server...</NC_ServerBusy>
   <NC_ServerChecked>Checked the server at {0}. Colonies: {1}.</NC_ServerChecked>
@@ -45,7 +48,17 @@
   <NC_AskTitle>Neighbor Colonies</NC_AskTitle>
   <NC_AskText>You can now see other players' colonies on the world map. Who may see yours? You can change this at any time in the neighbors tab.</NC_AskText>
   <NC_Receive>Show public colonies of other players</NC_Receive>
-  <NC_ReceiveDesc>Turn this off to see only colonies you added by code or file.</NC_ReceiveDesc>
+  <NC_ReceiveDesc>Turn this off to see only people you follow and colonies you added by code or file.</NC_ReceiveDesc>
+
+  <NC_MaxPublic>Public colonies to receive</NC_MaxPublic>
+  <NC_MinDistance>Tiles between colonies, at least</NC_MinDistance>
+  <NC_StayDays>Days on the world map</NC_StayDays>
+  <NC_AwayDays>Days away</NC_AwayDays>
+  <NC_DaysDesc>In game time. Type a number on the right for more than 60 days (up to {0}). With 0 days away, colonies are always there. People you follow never leave.</NC_DaysDesc>
+  <NC_NeverAway>Colonies never leave.</NC_NeverAway>
+  <NC_AddedComeAndGo>Colonies added by code or file come and go as well</NC_AddedComeAndGo>
+  <NC_Announce>Tell me when a colony is back</NC_Announce>
+  <NC_Reset>Reset neighbor settings</NC_Reset>
 
   <NC_CodeAdd>Add code</NC_CodeAdd>
   <NC_CodeHint>Colony code</NC_CodeHint>
@@ -55,6 +68,21 @@
   <NC_CodeBad>This is not a colony code. A code has 32 letters and digits.</NC_CodeBad>
   <NC_CodeOwn>This is the code of your own colony.</NC_CodeOwn>
   <NC_CodeRemove>Remove this colony from my list</NC_CodeRemove>
+
+  <NC_Favorite>Favorite</NC_Favorite>
+  <NC_Keep>Keep it as it is now</NC_Keep>
+  <NC_KeepDone>Kept as it is now: {0}</NC_KeepDone>
+  <NC_KeepAlready>This moment is already kept: {0}</NC_KeepAlready>
+  <NC_Kept>kept</NC_Kept>
+  <NC_KeptDelete>Delete</NC_KeptDelete>
+  <NC_KeptDeleteThis>Delete this kept colony</NC_KeptDeleteThis>
+  <NC_KeptDeleteConfirm>Delete this kept colony? This cannot be undone.\n\n{0}\n{1}</NC_KeptDeleteConfirm>
+  <NC_Follow>Follow this person (changes with their updates)</NC_Follow>
+  <NC_Followed>following</NC_Followed>
+  <NC_Unfollow>Unfollow</NC_Unfollow>
+  <NC_UnfollowPerson>Stop following this person</NC_UnfollowPerson>
+  <NC_FollowedList>People you follow ({0})</NC_FollowedList>
+  <NC_UnfollowName>Stop following: {0}</NC_UnfollowName>
 
   <NC_Hide>Block</NC_Hide>
   <NC_HideDesc>Hide everything this person shares.</NC_HideDesc>

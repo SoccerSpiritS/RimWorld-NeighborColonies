@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using RimWorld;
 using RimWorld.Planet;
@@ -26,6 +27,39 @@ namespace NeighborColonies
         public float? Latitude;
         public DateTime SavedAt;
         public bool Readable;
+        /// <summary>Kept by the player as it was. Never changes and is not on the world map.</summary>
+        public bool Kept;
+
+        public bool Favorite => Kept || NeighborMod.Settings.IsFollowed(Author);
+        /// <summary>Followed people are always there, and so is what the player added, unless the settings say otherwise.</summary>
+        public bool ComesAndGoes => !Favorite && NeighborMod.Settings.AwayDays > 0
+            && (Author != null && Code == null || NeighborMod.Settings.AddedComeAndGo);
+        public string Line
+        {
+            get
+            {
+                if (!Kept && Favorite) return "NC_Followed".Translate() + " · " + Details;
+                if (!ComesAndGoes || !NeighborWorldComponent.Instance.TryGetStay(Id, out bool away, out int days)) return Details;
+                return (away ? "NC_ReturnsIn" : "NC_LeavesIn").Translate(days) + " · " + Details;
+            }
+        }
+    }
+
+    public static class Names
+    {
+        /// <summary>The names the owner gave, one after the other.</summary>
+        public static string Title(Snapshot s) => OneLine(s.Faction) + " " + OneLine(s.Colony);
+
+        /// <summary>Puts names into a text as they are. Translate with arguments would change their first letter.</summary>
+        public static string With(string key, params string[] names) =>
+            Regex.Replace(key.Translate().ToString(), "\\{(\\d)\\}", m => int.Parse(m.Groups[1].Value) is int i && i < names.Length ? names[i] : m.Value);
+
+        /// <summary>Names come from other people's files. The game reports blank lines in inspect texts as errors.</summary>
+        private static string OneLine(string text)
+        {
+            text = string.Join(" ", (text ?? "").StripTags().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            return text.Length == 0 ? "?" : text.Length > 60 ? text.Substring(0, 60) : text;
+        }
     }
 
     /// <summary>The colony files, both hand-placed and from the server. A file is only read again after it has changed.</summary>
@@ -34,7 +68,7 @@ namespace NeighborColonies
         private class Known
         {
             public FileInfo File;
-            public bool Shared;
+            public bool Shared, Kept;
             public string Author, Code;
             public Snapshot Header;
             public int People, Others;
@@ -44,10 +78,11 @@ namespace NeighborColonies
 
         private static readonly Dictionary<string, Known> cache = new Dictionary<string, Known>();
 
-        /// <summary>Newest first. If the same colony is there twice, only its newest file counts.</summary>
+        /// <summary>Favorites first, then newest first. If the same colony is there twice, only its newest file counts.</summary>
         public static List<NeighborInfo> All()
         {
-            var files = Files(SnapshotFiles.Folder, false).Concat(Files(SnapshotFiles.SharedFolder, true)).ToList();
+            var files = Files(SnapshotFiles.Folder, false).Concat(Files(SnapshotFiles.SharedFolder, true))
+                .Concat(Files(SnapshotFiles.KeptFolder, false, true)).ToList();
             List<Known> changed = files.Where(k => !cache.TryGetValue(k.File.FullName, out Known old)
                 || old.File.LastWriteTimeUtc != k.File.LastWriteTimeUtc || old.File.Length != k.File.Length).ToList();
             // Unpacking takes a while with many neighbors. Translating has to stay on the main thread.
@@ -59,14 +94,15 @@ namespace NeighborColonies
                 cache[k.File.FullName] = k;
             }
             List<NeighborInfo> all = files.Select(k => cache[k.File.FullName].Info).OrderByDescending(i => i.SavedAt).ToList();
-            return all.GroupBy(i => i.Readable ? i.Id : i.Path).Select(g => g.First()).ToList();
+            return all.GroupBy(i => i.Readable && !i.Kept ? i.Id : i.Path).Select(g => g.First()).OrderByDescending(i => i.Favorite).ToList();
         }
 
-        private static IEnumerable<Known> Files(string folder, bool shared) =>
-            new DirectoryInfo(folder).GetFiles("*" + SnapshotFiles.Extension).Select(f => new Known { File = f, Shared = shared }).Where(IsWanted);
+        private static IEnumerable<Known> Files(string folder, bool shared, bool kept = false) =>
+            new DirectoryInfo(folder).GetFiles("*" + SnapshotFiles.Extension).Select(f => new Known { File = f, Shared = shared, Kept = kept }).Where(IsWanted);
 
         private static bool IsWanted(Known k)
         {
+            if (k.Kept) return Favorites.TryReadName(k.File.Name, out k.Author) && !NeighborMod.Settings.IsBlocked(k.Author);
             if (!k.Shared) return true;
             // A refresh that was already running may have saved something that has been hidden since.
             return SharingClient.TryReadName(k.File.Name, out k.Author, out k.Code) && !NeighborMod.Settings.IsBlocked(k.Author)
@@ -109,19 +145,14 @@ namespace NeighborColonies
                 World = s.World,
                 Author = k.Author,
                 Code = k.Code,
-                Title = OneLine(s.Faction) + " - " + OneLine(s.Colony),
-                Details = k.Shared ? (k.Code == null ? "NC_FromServer" : "NC_ShareUnlisted").Translate() + " · " + details : details,
+                Title = Names.Title(s),
+                Kept = k.Kept,
+                Details = k.Kept ? "NC_Kept".Translate() + " · " + details : k.Shared ? (k.Code == null ? "NC_FromServer" : "NC_ShareUnlisted").Translate() + " · " + details : details,
                 Longitude = s.Longitude,
                 Latitude = s.Latitude,
                 SavedAt = s.SavedAt,
                 Readable = true
             };
-        }
-        /// <summary>Names come from other people's files. The game reports blank lines in inspect texts as errors.</summary>
-        private static string OneLine(string text)
-        {
-            text = string.Join(" ", (text ?? "").StripTags().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
-            return text.Length == 0 ? "?" : text.Length > 60 ? text.Substring(0, 60) : text;
         }
     }
 
@@ -135,7 +166,7 @@ namespace NeighborColonies
 
         public override string Label => Info?.Title ?? base.Label;
 
-        public override string GetInspectString() => Info?.Details ?? "";
+        public override string GetInspectString() => Info?.Line ?? "";
 
         public override IEnumerable<Gizmo> GetGizmos()
         {
@@ -167,8 +198,24 @@ namespace NeighborColonies
     {
         private string id;
         private Dictionary<string, int> tiles = new Dictionary<string, int>();
+        /// <summary>When each colony arrived or left. The end is not stored, so that changed settings apply at once.</summary>
+        private Dictionary<string, int> began = new Dictionary<string, int>();
+        private HashSet<string> away = new HashSet<string>();
+        private HashSet<int> homes = new HashSet<int>();
+        private int nextSync = int.MaxValue;
         private bool synced;
         private volatile bool saved;
+#if SELFTEST
+        public static int TestTicks;
+        public void TestForget()
+        {
+            began.Clear();
+            away.Clear();
+        }
+        private static int Now => Find.TickManager.TicksGame + TestTicks;
+#else
+        private static int Now => Find.TickManager.TicksGame;
+#endif
 
         public NeighborWorldComponent(World world) : base(world) { }
 
@@ -187,7 +234,11 @@ namespace NeighborColonies
             }
             Scribe_Values.Look(ref id, "id");
             Scribe_Collections.Look(ref tiles, "tiles", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref began, "began", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref away, "away", LookMode.Value);
             if (tiles == null) tiles = new Dictionary<string, int>();
+            if (began == null) began = new Dictionary<string, int>();
+            if (away == null) away = new HashSet<string>();
         }
 
         public override void WorldComponentUpdate()
@@ -208,6 +259,67 @@ namespace NeighborColonies
             Sharing.Update();
         }
 
+        public override void WorldComponentTick()
+        {
+            // Goes through the version, so that an open list notices as well.
+            if (Now >= nextSync) Sharing.FilesChanged();
+            if (Find.TickManager.TicksGame % GenDate.TicksPerHour == 0) MakeRoom();
+        }
+
+        /// <summary>Neighbors give way when the player settles next to them.</summary>
+        public void MakeRoom()
+        {
+            if (!Homes().ToHashSet().SetEquals(homes)) Sync();
+        }
+
+        private IEnumerable<int> Homes() => Find.WorldObjects.AllWorldObjects
+            .Where(o => o is MapParent && o.Faction != null && o.Faction == Faction.OfPlayerSilentFail && o.Tile.Valid && o.Tile.Layer == world.grid.Surface)
+            .Select(o => o.Tile.tileId);
+
+        public bool IsAway(NeighborInfo info) => info.ComesAndGoes && away.Contains(info.Id);
+
+        public bool TryGetStay(string neighborId, out bool isAway, out int days)
+        {
+            isAway = away.Contains(neighborId);
+            days = began.TryGetValue(neighborId, out int start)
+                ? Mathf.Max(1, Mathf.CeilToInt((start + Length(isAway) - Now) / (float)GenDate.TicksPerDay)) : 0;
+            return days > 0;
+        }
+
+        private static int Length(bool isAway) =>
+            (isAway ? NeighborMod.Settings.AwayDays : NeighborMod.Settings.StayDays) * GenDate.TicksPerDay;
+
+        /// <summary>Brings the stay of a colony up to date and says whether it is here now.</summary>
+        private bool IsHere(NeighborInfo info)
+        {
+            if (!info.ComesAndGoes)
+            {
+                began.Remove(info.Id);
+                away.Remove(info.Id);
+                return true;
+            }
+            if (!began.TryGetValue(info.Id, out int start))
+            {
+                // New ones are here at once. The first stay is shortened by chance, so that they do not all leave together.
+                int seed = (int)((uint)GenText.StableStringHash(Id + info.Id) % 1000u);
+                start = Now - (int)(Length(false) * 2L / 3 * seed / 1000);
+                away.Remove(info.Id);
+            }
+            bool wasAway = away.Contains(info.Id), isAway = wasAway;
+            while (start + Length(isAway) <= Now)
+            {
+                start += Length(isAway);
+                isAway = !isAway;
+            }
+            if (isAway) away.Add(info.Id);
+            else away.Remove(info.Id);
+            began[info.Id] = start;
+            nextSync = Math.Min(nextSync, start + Length(isAway));
+            if (wasAway && !isAway && NeighborMod.Settings.Announce)
+                Messages.Message(Names.With("NC_Returned", info.Title), MessageTypeDefOf.SilentInput, false);
+            return !isAway;
+        }
+
         public NeighborSettlement OnMap(string neighborId) =>
             Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().FirstOrDefault(n => n.Info?.Id == neighborId);
 
@@ -216,15 +328,19 @@ namespace NeighborColonies
         {
             try
             {
-                List<NeighborInfo> wanted = NeighborFiles.All().Where(n => n.Readable && n.World != Id)
+                nextSync = int.MaxValue;
+                homes = Homes().ToHashSet();
+                List<NeighborInfo> known = NeighborFiles.All().Where(n => n.Readable && !n.Kept && n.World != Id)
                     .OrderBy(n => n.Id, StringComparer.Ordinal).ToList();
+                List<NeighborInfo> wanted = known.Where(IsHere).ToList();
                 foreach (NeighborSettlement old in Find.WorldObjects.AllWorldObjects.OfType<NeighborSettlement>().ToList())
                 {
                     NeighborInfo info = wanted.FirstOrDefault(n => n.Id == old.Info?.Id);
-                    if (info == null) old.Destroy();
+                    // Everyone who is known keeps their place, even while away.
+                    if (info == null || old.Tile.tileId != tiles.GetValueOrDefault(info.Id, -1) || IsCrowded(old.Tile.tileId, Taken(info, known))) old.Destroy();
                     else old.Info = info;
                 }
-                foreach (NeighborInfo info in wanted.Where(n => OnMap(n.Id) == null)) Place(info);
+                foreach (NeighborInfo info in wanted.Where(n => OnMap(n.Id) == null)) Place(info, Taken(info, known));
             }
             catch (Exception e)
             {
@@ -232,11 +348,22 @@ namespace NeighborColonies
             }
         }
 
-        private void Place(NeighborInfo info)
+        private List<int> Taken(NeighborInfo info, List<NeighborInfo> known) => known
+            .Where(n => n.Id != info.Id && tiles.ContainsKey(n.Id)).Select(n => tiles[n.Id]).Where(IsTile).Concat(homes).ToList();
+
+        private bool IsTile(int tile) => tile >= 0 && tile < world.grid.Surface.TilesCount;
+
+        private bool IsCrowded(int tile, List<int> taken)
         {
-            if (!tiles.TryGetValue(info.Id, out int tile) || tile < 0 || tile >= world.grid.Surface.TilesCount || !IsFree(tile))
+            var here = new PlanetTile(tile, world.grid.Surface);
+            return taken.Any(t => world.grid.ApproxDistanceInTiles(here, new PlanetTile(t, world.grid.Surface)) < NeighborMod.Settings.MinDistance);
+        }
+
+        private void Place(NeighborInfo info, List<int> taken)
+        {
+            if (!tiles.TryGetValue(info.Id, out int tile) || !IsTile(tile) || !IsFree(tile) || IsCrowded(tile, taken))
             {
-                tile = FindTile(info);
+                tile = FindTile(info, taken);
                 if (tile < 0) return;
                 tiles[info.Id] = tile;
             }
@@ -247,7 +374,7 @@ namespace NeighborColonies
         }
 
         /// <summary>The free tile closest to where the colony stands on its own planet.</summary>
-        private int FindTile(NeighborInfo info)
+        private int FindTile(NeighborInfo info, List<int> taken)
         {
             SurfaceLayer surface = world.grid.Surface;
             Vector3 wanted;
@@ -265,7 +392,7 @@ namespace NeighborColonies
             for (int i = 0; i < surface.TilesCount; i++)
             {
                 float closeness = Vector3.Dot(wanted, Direction(surface.LongLatOf(i)));
-                if (closeness > closest && IsFree(i))
+                if (closeness > closest && !IsCrowded(i, taken) && IsFree(i))
                 {
                     closest = closeness;
                     best = i;

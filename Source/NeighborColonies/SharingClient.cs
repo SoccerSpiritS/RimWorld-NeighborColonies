@@ -23,8 +23,6 @@ namespace NeighborColonies
     public static class SharingClient
     {
         public const int MaxBytes = 4 * 1024 * 1024;
-        /// <summary>More neighbors than this would only crowd the world map.</summary>
-        private const int MaxPublic = 50;
         private static readonly Regex FileName = new Regex("^(c|u)-([0-9a-f]{32})-([a-z0-9-]{1,100})\\.rwcolony$");
 
         public static Uri Server = new Uri("https://neighbor-colonies.rimneighbors.workers.dev");
@@ -47,8 +45,10 @@ namespace NeighborColonies
             public string Folder;
             public string OwnAuthor;
             public bool Public;
+            public int MaxPublic;
             public List<string> Codes;
             public HashSet<string> Blocked;
+            public HashSet<string> Followed;
         }
 
         public class RefreshResult
@@ -137,10 +137,11 @@ namespace NeighborColonies
             var result = new RefreshResult();
             Directory.CreateDirectory(request.Folder);
             var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (request.Public)
+            if (request.Public || request.Followed.Count > 0)
             {
-                foreach (Colony colony in (await List().ConfigureAwait(false))
-                             .Where(c => c.Author != request.OwnAuthor && !request.Blocked.Contains(c.Author)).Take(MaxPublic))
+                ILookup<bool, Colony> others = (await List().ConfigureAwait(false))
+                    .Where(c => c.Author != request.OwnAuthor && !request.Blocked.Contains(c.Author)).ToLookup(c => request.Followed.Contains(c.Author));
+                foreach (Colony colony in others[true].Concat(others[false].Take(request.Public ? request.MaxPublic : 0)))
                 {
                     string path = Path.Combine(request.Folder, "c-" + colony.Author + "-" + colony.Id + SnapshotFiles.Extension);
                     keep.Add(path);
@@ -186,10 +187,43 @@ namespace NeighborColonies
             }
             foreach (string path in Directory.GetFiles(request.Folder, "*" + SnapshotFiles.Extension))
             {
-                if (!keep.Contains(path)) File.Delete(path);
+                if (keep.Contains(path)) continue;
+                if (!TryReadName(Path.GetFileName(path), out string author, out string code) || !request.Followed.Contains(author)
+                    || request.Blocked.Contains(author) || code != null && !request.Codes.Contains(code))
+                {
+                    File.Delete(path);
+                    continue;
+                }
+                // The last version of a followed colony stays, whatever happens to it on the server.
+                keep.Add(path);
+                if (code != null) continue;
+                try
+                {
+                    await UpdateMissing(path, author).ConfigureAwait(false);
+                }
+                catch (Exception e)
+                {
+                    result.Problems.Add("followed colony: " + e.Message);
+                }
             }
             result.Total = keep.Count(File.Exists);
             return result;
+        }
+
+        /// <summary>The list only holds the newest colonies, so one that is missing there can still be on the server.</summary>
+        private static async Task UpdateMissing(string path, string author)
+        {
+            string id = FileName.Match(Path.GetFileName(path)).Groups[3].Value;
+            try
+            {
+                Answer answer = await Send(HttpMethod.Get, "colonies/" + id, 60, knownHash: HashOf(path)).ConfigureAwait(false);
+                if (answer.Status == HttpStatusCode.NoContent || answer.Author != author) return;
+                if (Hash(answer.Body) != answer.Hash) throw new InvalidDataException("The file is damaged.");
+                Save(path, answer.Body, id);
+            }
+            catch (ServerException e) when (e.Status == HttpStatusCode.NotFound)
+            {
+            }
         }
 
         private static void Save(string path, byte[] data, string id)

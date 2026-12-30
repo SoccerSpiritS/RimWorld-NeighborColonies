@@ -20,10 +20,10 @@
     <canHaveMap>false</canHaveMap>
     <validLaunchTarget>false</validLaunchTarget>
     <neverMultiSelect>true</neverMultiSelect>
-    <texture>World/WorldObjects/DefaultSettlement</texture>
+    <texture>NeighborColonies/Neighbor</texture>
     <expandingIcon>true</expandingIcon>
-    <expandingIconTexture>World/WorldObjects/Expanding/Town</expandingIconTexture>
-    <expandingIconColor>(0.35, 0.9, 0.8)</expandingIconColor>
+    <expandingIconTexture>NeighborColonies/Neighbor</expandingIconTexture>
+    <expandingIconColor>(1, 1, 1)</expandingIconColor>
     <expandingIconPriority>9</expandingIconPriority>
   </WorldObjectDef>
 
