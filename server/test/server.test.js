@@ -1,7 +1,7 @@
 // Runs the real Worker in Cloudflare's local engine, with a throwaway store.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,10 +35,13 @@ const status = async (path) => (await call(path)).status;
 
 before(async () => {
   // The test config has no write limit, which would stop the test that fills the server.
+  const wrangler = [join(root, "node_modules/wrangler/bin/wrangler.js"), "--config", join(root, "test/wrangler.test.jsonc")];
+  const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
+  const tables = spawnSync(process.execPath, [...wrangler, "d1", "migrations", "apply", "DB", "--local", "--persist-to", store], { cwd: root, env, encoding: "utf8" });
+  assert.equal(tables.status, 0, tables.stdout + tables.stderr);
   worker = spawn(process.execPath, [
-    join(root, "node_modules/wrangler/bin/wrangler.js"), "dev", "--config", join(root, "test/wrangler.test.jsonc"),
-    "--ip", "127.0.0.1", "--port", String(PORT), "--persist-to", store, "--show-interactive-dev-session=false",
-  ], { cwd: root, env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+    ...wrangler, "dev", "--ip", "127.0.0.1", "--port", String(PORT), "--persist-to", store, "--show-interactive-dev-session=false",
+  ], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   worker.stdout.on("data", (d) => (output += d));
   worker.stderr.on("data", (d) => (output += d));
@@ -145,7 +148,12 @@ test("enforces the size limit, also without a length header", async () => {
   const owner = newKey();
   const limit = 4 * 1024 * 1024;
   const big = (size) => { const b = Buffer.alloc(size); b[0] = 0x1f; b[1] = 0x8b; return b; };
-  assert.equal((await put("size-1", owner, "public", big(limit))).status, 200);
+  // Large files are stored in several parts.
+  const large = Buffer.concat([big(10), randomBytes(limit - 10)]);
+  assert.equal((await put("size-1", owner, "public", large)).status, 200);
+  assert.ok(Buffer.from(await (await call("/colonies/size-1")).arrayBuffer()).equals(large), "comes back unchanged");
+  assert.equal((await put("size-1", owner)).status, 200);
+  assert.deepEqual(Buffer.from(await (await call("/colonies/size-1")).arrayBuffer()), file, "a small one leaves no parts of the large one");
   assert.equal((await put("size-2", owner, "public", big(limit + 1))).status, 413);
   const stream = new ReadableStream({
     start(c) { for (let i = 0; i < 5; i++) c.enqueue(new Uint8Array(big(1024 * 1024))); c.close(); },

@@ -1,14 +1,17 @@
 // Stores the latest snapshot of each colony for everyone who uses the mod. See docs/server-design.md.
-//
-// Keys:  p/<colony id>  public, listed
-//        u/<code>       unlisted, only reachable with its code
-//        a/<author>     key of the one colony this author has
+// The tables are described in migrations/.
+
+import { Buffer } from "node:buffer";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_LISTED = 100;
+/** Public and unlisted colonies each. */
 const MAX_STORED = 500;
-const KEEP_SECONDS = 60 * 24 * 60 * 60;
-const REFRESH_POINTER = 30 * 24 * 60 * 60 * 1000;
+/** All files together. Base64 makes them a third larger, and a free database holds 500 MB. */
+const MAX_STORED_BYTES = 330 * 1000 * 1000;
+const KEEP_MS = 60 * 24 * 60 * 60 * 1000;
+/** Bytes per part. Divisible by three, so that the parts can be joined as base64 text. */
+const PART_BYTES = 1_425_000;
 const ID = /^[a-z0-9-]{1,100}$/;
 const CODE = /^[0-9a-f]{32}$/;
 const OWNER_KEY = /^[0-9a-f]{64}$/;
@@ -18,11 +21,18 @@ export default {
     try {
       return await handle(request, env);
     } catch (error) {
-      // KV allows one write per second for each key.
-      if (/429/.test(error?.message)) return problem(429, "Too many requests");
       console.error(error);
       return problem(500, "Server error");
     }
+  },
+
+  /** Runs once a day. Expired colonies are not served any more even before that. */
+  async scheduled(event, env) {
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM parts WHERE author IN (SELECT author FROM colonies WHERE expires_at <= ?)").bind(now),
+      env.DB.prepare("DELETE FROM colonies WHERE expires_at <= ?").bind(now),
+    ]);
   },
 };
 
@@ -31,12 +41,12 @@ async function handle(request, env) {
   if (version !== "v2" || rest.length) return problem(404, "Not found");
 
   if (kind === "shared" && CODE.test(name)) {
-    return request.method === "GET" ? download(request, env, "u/" + name) : problem(405, "Method not allowed");
+    return request.method === "GET" ? download(request, env, "code = ?", name) : problem(405, "Method not allowed");
   }
   if (kind !== "colonies") return problem(404, "Not found");
   if (name === undefined) return request.method === "GET" ? list(env) : problem(405, "Method not allowed");
   if (!ID.test(name)) return problem(404, "Not found");
-  if (request.method === "GET") return download(request, env, "p/" + name);
+  if (request.method === "GET") return download(request, env, "id = ? AND code IS NULL", name);
   if (request.method !== "PUT" && request.method !== "DELETE") return problem(405, "Method not allowed");
 
   const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
@@ -46,110 +56,103 @@ async function handle(request, env) {
   const banned = (env.BANNED ?? "").split(",").map((entry) => entry.trim());
   if (request.method === "PUT" && banned.includes(owner.author)) return problem(403, "Not allowed");
 
-  const publicKey = "p/" + name, unlistedKey = "u/" + owner.code;
-  const current = await stored(env, publicKey);
-  if (current.exists && current.metadata?.owner !== owner.hash) return problem(403, "This colony belongs to someone else");
-  if (request.method === "PUT") return upload(request, env, owner, publicKey, unlistedKey);
+  const holder = await env.DB.prepare("SELECT author FROM colonies WHERE id = ? AND code IS NULL").bind(name).first();
+  if (holder && holder.author !== owner.author) return problem(403, "This colony belongs to someone else");
+  if (request.method === "PUT") return upload(request, env, owner, name);
 
-  // KV can report a colony as missing for a minute after its upload. Skipping the delete then would leave it online.
-  await Promise.all([env.COLONIES.delete(publicKey), env.COLONIES.delete(unlistedKey)]);
+  // The author may have another colony by now, which has to stay.
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM parts WHERE author IN (SELECT author FROM colonies WHERE author = ? AND id = ?)").bind(owner.author, name),
+    env.DB.prepare("DELETE FROM colonies WHERE author = ? AND id = ?").bind(owner.author, name),
+  ]);
   return new Response(null, { status: 204 });
 }
 
 /**
  * Everything the server knows about an uploader comes from the random key of their installation:
- * a hash to recognise the key, a public id that others can block, and the code of the unlisted colony.
+ * a public id that others can block, and the code of the unlisted colony. The key itself is not stored.
  */
 async function ownerOf(request, id) {
   const key = request.headers.get("X-Owner-Key") ?? "";
   if (!OWNER_KEY.test(key)) return null;
   return {
-    hash: await sha256(key),
     author: (await sha256("author:" + key)).slice(0, 32),
     code: (await sha256("code:" + key + ":" + id)).slice(0, 32),
   };
 }
 
 async function list(env) {
-  const colonies = (await entries(env, "p/")).map(({ name, metadata }) => ({
-    id: name.slice(2),
-    author: metadata.author,
-    size: metadata.size,
-    hash: metadata.hash,
-    updatedAt: metadata.updatedAt,
-  }));
-  colonies.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-  // One colony per person, even if an older one has not been cleaned up yet.
-  const seen = new Set();
-  const newest = colonies.filter(({ author }) => !seen.has(author) && seen.add(author));
-  return Response.json({ colonies: newest.slice(0, MAX_LISTED) }, { headers: { "Cache-Control": "no-store" } });
-}
-
-async function entries(env, prefix) {
-  const found = [];
-  let cursor;
-  do {
-    const page = await env.COLONIES.list({ prefix, cursor });
-    found.push(...page.keys.filter((entry) => entry.metadata));
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return found;
+  const { results } = await env.DB.prepare(
+    // Left to itself, SQLite would read all public colonies and sort them. The free plan counts every row that is read.
+    "SELECT id, author, size, hash, updated_at AS updatedAt FROM colonies INDEXED BY newest_public " +
+      "WHERE code IS NULL AND expires_at > ? ORDER BY updated_at DESC LIMIT ?",
+  ).bind(Date.now(), MAX_LISTED).all();
+  return Response.json({ colonies: results }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Answers 204 if the caller already has this version. */
-async function download(request, env, key) {
-  const { value, metadata } = await env.COLONIES.getWithMetadata(key, "stream");
-  if (!value) return problem(404, "Not found");
-  const headers = {
+async function download(request, env, where, value) {
+  const now = Date.now();
+  const find = env.DB.prepare(`SELECT author, hash FROM colonies WHERE ${where} AND expires_at > ?`).bind(value, now);
+  const known = request.headers.get("X-Known-Hash");
+  if (known) {
+    const colony = await find.first();
+    if (!colony) return problem(404, "Not found");
+    if (colony.hash === known) return new Response(null, { status: 204, headers: headersOf(colony) });
+  }
+  // Together, so that an upload in between cannot mix the parts of two versions.
+  const [found, parts] = await env.DB.batch([
+    find,
+    env.DB.prepare(`SELECT data FROM parts WHERE author = (SELECT author FROM colonies WHERE ${where} AND expires_at > ?) ORDER BY n`).bind(value, now),
+  ]);
+  if (!found.results.length) return problem(404, "Not found");
+  return new Response(Buffer.from(parts.results.map((part) => part.data).join(""), "base64"), { headers: headersOf(found.results[0]) });
+}
+
+function headersOf(colony) {
+  return {
     "Content-Type": "application/octet-stream",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "X-Colony-Hash": metadata.hash,
-    "X-Colony-Author": metadata.author,
+    "X-Colony-Hash": colony.hash,
+    "X-Colony-Author": colony.author,
   };
-  if (request.headers.get("X-Known-Hash") === metadata.hash) {
-    await value.cancel();
-    return new Response(null, { status: 204, headers });
-  }
-  return new Response(value, { headers });
 }
 
-async function upload(request, env, owner, publicKey, unlistedKey) {
+async function upload(request, env, owner, id) {
   const visibility = request.headers.get("X-Visibility");
   if (visibility !== "public" && visibility !== "unlisted") return problem(400, "Missing or unknown visibility");
-  const [target, other] = visibility === "public" ? [publicKey, unlistedKey] : [unlistedKey, publicKey];
 
   const body = await readBody(request);
   if (!body) return problem(413, "Colony is too large");
   if (body.length < 20 || body[0] !== 0x1f || body[1] !== 0x8b) return problem(400, "Not a colony file");
-  // A new colony takes the place of the one this author had before.
-  const replaced = new Set([other]);
-  if (!(await stored(env, target)).exists) {
-    const all = await entries(env, target.slice(0, 2));
-    const mine = all.filter((entry) => entry.metadata.author === owner.author);
-    if (!mine.length && all.length >= MAX_STORED) return problem(409, "The server is full");
-    for (const entry of mine) replaced.add(entry.name);
-  }
-  const pointer = "a/" + owner.author;
-  const { value: previous, metadata: pointed } = await env.COLONIES.getWithMetadata(pointer, "text");
-  if (previous) replaced.add(previous);
-  replaced.delete(target);
 
-  // First, so that a colony that is no longer public cannot stay listed if something fails after this.
-  await Promise.all([...replaced].map((key) => env.COLONIES.delete(key)));
-  if (previous !== target || !(Date.now() - pointed?.at < REFRESH_POINTER)) {
-    await env.COLONIES.put(pointer, target, { metadata: { at: Date.now() }, expirationTtl: KEEP_SECONDS });
+  // Whoever has a place already can always replace their colony.
+  if (!(await env.DB.prepare("SELECT 1 FROM colonies WHERE author = ?").bind(owner.author).first())) {
+    const used = await env.DB.prepare(
+      "SELECT COUNT(*) FILTER (WHERE (code IS NULL) = ?) AS colonies, COALESCE(SUM(size), 0) AS bytes FROM colonies",
+    ).bind(visibility === "public" ? 1 : 0).first();
+    if (used.colonies >= MAX_STORED || used.bytes + body.length > MAX_STORED_BYTES) return problem(409, "The server is full");
   }
-  const saved = { owner: owner.hash, author: owner.author, size: body.length, hash: await sha256(body), updatedAt: new Date().toISOString() };
-  await env.COLONIES.put(target, body, { metadata: saved, expirationTtl: KEEP_SECONDS });
-  return Response.json({ hash: saved.hash, updatedAt: saved.updatedAt });
-}
 
-async function stored(env, key) {
-  const { value, metadata } = await env.COLONIES.getWithMetadata(key, "stream");
-  if (!value) return { exists: false };
-  await value.cancel();
-  return { exists: true, metadata };
+  const hash = await sha256(body), now = new Date(), updatedAt = now.toISOString();
+  const statements = [
+    env.DB.prepare("DELETE FROM parts WHERE author = ?").bind(owner.author),
+    // One row per author, so a new colony takes the place of the one before.
+    env.DB.prepare(
+      "INSERT INTO colonies (author, id, code, size, hash, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+      // Not INSERT OR REPLACE: that would also remove someone else's colony with the same id.
+      "ON CONFLICT (author) DO UPDATE SET id = excluded.id, code = excluded.code, size = excluded.size, hash = excluded.hash, " +
+      "updated_at = excluded.updated_at, expires_at = excluded.expires_at",
+    ).bind(owner.author, id, visibility === "public" ? null : owner.code, body.length, hash, updatedAt, now.getTime() + KEEP_MS),
+  ];
+  for (let start = 0, n = 0; start < body.length; start += PART_BYTES, n++) {
+    const data = Buffer.from(body.buffer, start, Math.min(PART_BYTES, body.length - start)).toString("base64");
+    statements.push(env.DB.prepare("INSERT INTO parts (author, n, data) VALUES (?, ?, ?)").bind(owner.author, n, data));
+  }
+  // A batch either happens completely or not at all.
+  await env.DB.batch(statements);
+  return Response.json({ hash, updatedAt });
 }
 
 /** Returns null as soon as the limit is passed, whatever Content-Length claims. */
@@ -173,8 +176,7 @@ async function readBody(request) {
 
 async function sha256(data) {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
 }
 
 function problem(status, error) {

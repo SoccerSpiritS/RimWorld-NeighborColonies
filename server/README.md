@@ -23,5 +23,6 @@ npm test
 Cloudflare 계정이 필요합니다.
 
 1. `npx wrangler login`
-2. `npx wrangler kv namespace create COLONIES`를 실행하고, 나온 `id`를 `wrangler.jsonc`에 넣습니다.
-3. `npx wrangler deploy`를 실행하고, 나온 주소를 모드의 `SharingClient.cs`에 넣어 빌드합니다.
+2. `npx wrangler d1 create neighbor-colonies`를 실행하고, 나온 `database_id`를 `wrangler.jsonc`에 넣습니다.
+3. `npx wrangler d1 migrations apply DB --remote`로 표를 만듭니다.
+4. `npx wrangler deploy`를 실행하고, 나온 주소를 모드의 `SharingClient.cs`에 넣어 빌드합니다.
